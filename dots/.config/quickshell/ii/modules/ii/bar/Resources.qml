@@ -1,5 +1,6 @@
 import qs.modules.common
 import qs.services
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
@@ -10,6 +11,15 @@ MouseArea {
     implicitWidth: rowLayout.implicitWidth + rowLayout.anchors.leftMargin + rowLayout.anchors.rightMargin
     implicitHeight: Appearance.sizes.barHeight
     hoverEnabled: !Config.options.bar.tooltips.clickToShow
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+    onClicked: event => {
+        if (event.button === Qt.LeftButton) {
+            Quickshell.execDetached(["missioncenter"]);
+        } else if (event.button === Qt.RightButton) {
+            Quickshell.execDetached(["bash", "-c", `${Config.options.apps.terminal} -e htop`]);
+        }
+    }
 
     RowLayout {
         id: rowLayout
