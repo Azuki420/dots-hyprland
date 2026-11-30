@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import qs
 import qs.modules.common
 import qs.modules.common.models
 import qs.modules.common.widgets
@@ -11,6 +12,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Wayland
 
 Item { // Player instance
     id: root
@@ -27,6 +29,64 @@ Item { // Player instance
     property real radius
 
     property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
+
+    function focusPlayer() {
+        const player = root.player;
+        if (!player) return;
+
+        const candidates = [];
+        if (player.desktopEntry) {
+            candidates.push(player.desktopEntry.replace(/\.desktop$/i, "").toLowerCase());
+        }
+        if (player.identity) {
+            candidates.push(player.identity.toLowerCase());
+        }
+        if (player.dbusName) {
+            const dbusPart = player.dbusName.replace(/^org\.mpris\.MediaPlayer2\./, "").split(".")[0].toLowerCase();
+            if (dbusPart && dbusPart !== "plasma-browser-integration") {
+                candidates.push(dbusPart);
+            }
+        }
+
+        const track = (player.trackTitle ?? "").toLowerCase();
+        const toplevels = ToplevelManager.toplevels.values;
+        let match = null;
+
+        const matchesCandidate = (appId, title) => {
+            return candidates.some(c =>
+                (appId && (appId === c || appId.includes(c) || c.includes(appId))) ||
+                (title && c.length >= 3 && title.includes(c))
+            );
+        };
+
+        if (track.length > 0) {
+            match = toplevels.find(t => {
+                const appId = (t.appId ?? "").toLowerCase();
+                const title = (t.title ?? "").toLowerCase();
+                return matchesCandidate(appId, title) && title.includes(track);
+            });
+        }
+
+        if (!match) {
+            match = toplevels.find(t => {
+                const appId = (t.appId ?? "").toLowerCase();
+                const title = (t.title ?? "").toLowerCase();
+                return matchesCandidate(appId, title);
+            });
+        }
+
+        if (!match && track.length > 0) {
+            match = toplevels.find(t => (t.title ?? "").toLowerCase().includes(track));
+        }
+
+        if (match) {
+            match.activate();
+            GlobalStates.mediaControlsOpen = false;
+        } else if (player.canRaise) {
+            player.raise();
+            GlobalStates.mediaControlsOpen = false;
+        }
+    }
 
     component TrackChangeButton: RippleButton {
         implicitWidth: 24
@@ -177,6 +237,12 @@ Item { // Player instance
 
                     width: size
                     height: size
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.focusPlayer()
                 }
             }
 
