@@ -17,12 +17,16 @@ Scope {
     property bool visible: false
     readonly property MprisPlayer activePlayer: MprisController.activePlayer
     readonly property var realPlayers: MprisController.players
-    readonly property var meaningfulPlayers: filterDuplicatePlayers(realPlayers)
+    readonly property var meaningfulPlayers: sortPlayers(filterDuplicatePlayers(realPlayers))
     readonly property real osdWidth: Appearance.sizes.osdWidth
     readonly property real widgetWidth: Appearance.sizes.mediaControlsWidth
     readonly property real widgetHeight: Appearance.sizes.mediaControlsHeight
     property real popupRounding: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
     property list<real> visualizerPoints: []
+
+    function sortPlayers(players) {
+        return [...players].sort((a, b) => (b.isPlaying ? 1 : 0) - (a.isPlaying ? 1 : 0));
+    }
 
     function filterDuplicatePlayers(players) {
         if (!Config.options.media.filterDuplicatePlayers) return players;
