@@ -61,7 +61,7 @@ Item { // Bar content region
         readonly property bool elementVisible: root.isElementVisible(elementId)
         readonly property bool isFirst: !root.hasPreviousVisible(sectionList, elementIndex)
         readonly property bool isLast: root.isLastVisible(sectionList, elementIndex)
-        readonly property bool showSeparator: section === "center" && (Config.options?.bar.borderless ?? false) && !isFirst
+        readonly property bool showSeparator: section === "center" && (Config.options?.bar.borderless ?? false) && (Config.options?.bar.showGroupSeparators ?? true) && !isFirst
         readonly property real topPad: {
             if (elementId === "appDrawer" && section === "start" && isFirst)
                 return (Appearance.sizes.baseVerticalBarWidth - 40) / 2 + Appearance.sizes.hyprlandGapsOut;

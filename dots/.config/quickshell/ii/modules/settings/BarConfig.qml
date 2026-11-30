@@ -120,20 +120,26 @@ ContentPage {
                 Layout.fillWidth: false
 
                 ConfigSelectionArray {
-                    currentValue: Config.options.bar.borderless
+                    currentValue: !Config.options.bar.borderless ? 0 : (Config.options.bar.showGroupSeparators ? 1 : 2)
                     onSelected: newValue => {
-                        Config.options.bar.borderless = newValue; // Update local copy
+                        Config.options.bar.borderless = (newValue !== 0); // Update local copy
+                        Config.options.bar.showGroupSeparators = (newValue === 1);
                     }
                     options: [
                         {
                             displayName: Translation.tr("Pills"),
                             icon: "location_chip",
-                            value: false
+                            value: 0
                         },
                         {
                             displayName: Translation.tr("Line-separated"),
                             icon: "split_scene",
-                            value: true
+                            value: 1
+                        },
+                        {
+                            displayName: Translation.tr("None"),
+                            icon: "block",
+                            value: 2
                         }
                     ]
                 }
