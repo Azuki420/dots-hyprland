@@ -12,6 +12,7 @@ SpinBox {
     property real baseHeight: 35
     property real radius: Appearance.rounding.small
     property real innerButtonRadius: Appearance.rounding.unsharpen
+    property int ctrlStepSize: 0
     editable: true
 
     opacity: root.enabled ? 1 : 0.4
@@ -65,6 +66,19 @@ SpinBox {
             iconSize: 20
             color: Appearance.colors.colOnLayer2
         }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            onPressed: (mouse) => {
+                if (root.ctrlStepSize > 0 && (mouse.modifiers & Qt.ControlModifier)) {
+                    root.value = Math.max(root.from, root.value - root.ctrlStepSize);
+                    mouse.accepted = true;
+                } else {
+                    mouse.accepted = false;
+                }
+            }
+        }
     }
 
     up.indicator: Rectangle {
@@ -91,6 +105,19 @@ SpinBox {
             text: "add"
             iconSize: 20
             color: Appearance.colors.colOnLayer2
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            onPressed: (mouse) => {
+                if (root.ctrlStepSize > 0 && (mouse.modifiers & Qt.ControlModifier)) {
+                    root.value = Math.min(root.to, root.value + root.ctrlStepSize);
+                    mouse.accepted = true;
+                } else {
+                    mouse.accepted = false;
+                }
+            }
         }
     }
 }

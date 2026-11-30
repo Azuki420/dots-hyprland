@@ -242,7 +242,7 @@ Singleton {
                 property bool showBackground: true
                 property bool verbose: true
                 property bool vertical: false
-                property int centerOffset: 0 // Offset in px for the center section along the bar axis
+                property int centerOffset: 0 // Offset in px relative to autoCenterOffset
                 property JsonObject layout: JsonObject {
                     property list<string> start: ["appDrawer", "activeWindow", "weather"]
                     property list<string> center: ["resources", "media", "workspaces", "clock", "utilButtons", "battery"]

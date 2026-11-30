@@ -9,6 +9,7 @@ RowLayout {
     property string icon
     property alias value: spinBoxWidget.value
     property alias stepSize: spinBoxWidget.stepSize
+    property alias ctrlStepSize: spinBoxWidget.ctrlStepSize
     property alias from: spinBoxWidget.from
     property alias to: spinBoxWidget.to
     spacing: 10

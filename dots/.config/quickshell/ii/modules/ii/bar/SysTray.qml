@@ -127,6 +127,7 @@ Item {
 
             Layout.fillHeight: !root.vertical
             Layout.fillWidth: root.vertical
+            Layout.preferredHeight: root.vertical ? 20 : -1
             background.implicitWidth: 24
             background.implicitHeight: 24
             background.anchors.centerIn: this

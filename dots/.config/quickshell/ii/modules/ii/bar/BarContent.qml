@@ -14,6 +14,33 @@ Item { // Bar content region
 
     property var screen: root.QsWindow.window?.screen
     property var brightnessMonitor: Brightness.getMonitorForScreen(screen)
+
+    function sectionNaturalWidth(repeater, spacing) {
+        let total = 0;
+        let visibleCount = 0;
+        for (let i = 0; i < repeater.count; i++) {
+            const item = repeater.itemAt(i);
+            if (!item || !item.visible) continue;
+            if (visibleCount > 0) total += spacing;
+            total += item.implicitWidth;
+            visibleCount++;
+        }
+        return total;
+    }
+
+    readonly property real autoCenterOffset: {
+        const total = root.width;
+        const c = middleSection.width;
+        const s = sectionNaturalWidth(leftSectionRepeater, leftSectionRowLayout.spacing);
+        const e = sectionNaturalWidth(rightSectionRepeater, rightSectionRowLayout.spacing);
+        const gap = (Config.options?.bar.borderless ?? false) ? 0 : 4;
+        if (total <= 0) return 0;
+        const minOff = s + gap - (total - c) / 2;
+        const maxOff = (total - c) / 2 - e - gap;
+        if (minOff > maxOff) return Math.round((minOff + maxOff) / 2);
+        return Math.round(Math.max(minOff, Math.min(maxOff, 0)));
+    }
+    readonly property real effectiveCenterOffset: autoCenterOffset + (Config.options?.bar.centerOffset ?? 0)
     property real useShortenedForm: (Appearance.sizes.barHellaShortenScreenWidthThreshold >= screen?.width) ? 2 : (Appearance.sizes.barShortenScreenWidthThreshold >= screen?.width) ? 1 : 0
     readonly property int centerSideModuleWidth: (useShortenedForm == 2) ? Appearance.sizes.barCenterSideModuleWidthHellaShortened : (useShortenedForm == 1) ? Appearance.sizes.barCenterSideModuleWidthShortened : Appearance.sizes.barCenterSideModuleWidth
 
@@ -401,6 +428,7 @@ Item { // Bar content region
             spacing: 4
 
             Repeater {
+                id: leftSectionRepeater
                 model: Config.options.bar.layout.start
                 delegate: HorizontalElementSlot {
                     required property string modelData
@@ -428,7 +456,7 @@ Item { // Bar content region
             top: parent.top
             bottom: parent.bottom
             horizontalCenter: parent.horizontalCenter
-            horizontalCenterOffset: Config.options?.bar.centerOffset ?? 0
+            horizontalCenterOffset: root.effectiveCenterOffset
         }
         spacing: 4
 
@@ -489,6 +517,7 @@ Item { // Bar content region
             }
 
             Repeater {
+                id: rightSectionRepeater
                 model: Config.options.bar.layout.end
                 delegate: HorizontalElementSlot {
                     required property string modelData

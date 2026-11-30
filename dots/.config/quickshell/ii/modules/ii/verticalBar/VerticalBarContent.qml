@@ -17,6 +17,33 @@ Item { // Bar content region
     property var screen: root.QsWindow.window?.screen
     property var brightnessMonitor: Brightness.getMonitorForScreen(screen)
 
+    function sectionNaturalHeight(repeater, spacing) {
+        let total = 0;
+        let visibleCount = 0;
+        for (let i = 0; i < repeater.count; i++) {
+            const item = repeater.itemAt(i);
+            if (!item || !item.visible) continue;
+            if (visibleCount > 0) total += spacing;
+            total += item.implicitHeight;
+            visibleCount++;
+        }
+        return total;
+    }
+
+    readonly property real autoCenterOffset: {
+        const total = root.height;
+        const c = middleSection.height;
+        const s = sectionNaturalHeight(topSectionRepeater, topSectionColumnLayout.spacing);
+        const e = sectionNaturalHeight(bottomSectionRepeater, bottomSectionColumnLayout.spacing);
+        const gap = (Config.options?.bar.borderless ?? false) ? 0 : 4;
+        if (total <= 0) return 0;
+        const minOff = s + gap - (total - c) / 2;
+        const maxOff = (total - c) / 2 - e - gap;
+        if (minOff > maxOff) return Math.round((minOff + maxOff) / 2);
+        return Math.round(Math.max(minOff, Math.min(maxOff, 0)));
+    }
+    readonly property real effectiveCenterOffset: autoCenterOffset + (Config.options?.bar.centerOffset ?? 0)
+
     component HorizontalBarSeparator: Rectangle {
         Layout.leftMargin: Appearance.sizes.baseBarHeight / 3
         Layout.rightMargin: Appearance.sizes.baseBarHeight / 3
@@ -346,7 +373,7 @@ Item { // Bar content region
         anchors.top: parent.top
         implicitHeight: topSectionColumnLayout.implicitHeight
         implicitWidth: Appearance.sizes.baseVerticalBarWidth
-        height: Math.max(0, (root.height - middleSection.height) / 2 + (Config.options?.bar.centerOffset ?? 0))
+        height: Math.max(0, (root.height - middleSection.height) / 2 + root.effectiveCenterOffset)
         width: Appearance.sizes.verticalBarWidth
 
         onScrollDown: Brightness.decreaseBrightness()
@@ -363,6 +390,7 @@ Item { // Bar content region
             spacing: 4
 
             Repeater {
+                id: topSectionRepeater
                 model: Config.options.bar.layout.start
                 delegate: VerticalElementSlot {
                     required property string modelData
@@ -387,7 +415,7 @@ Item { // Bar content region
         anchors {
             horizontalCenter: parent.horizontalCenter
             verticalCenter: parent.verticalCenter
-            verticalCenterOffset: Config.options?.bar.centerOffset ?? 0
+            verticalCenterOffset: root.effectiveCenterOffset
         }
         spacing: 4
 
@@ -436,6 +464,7 @@ Item { // Bar content region
             }
 
             Repeater {
+                id: bottomSectionRepeater
                 model: Config.options.bar.layout.end
                 delegate: VerticalElementSlot {
                     required property string modelData

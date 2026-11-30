@@ -150,12 +150,14 @@ ContentPage {
             Layout.fillWidth: true
 
             ConfigSpinBox {
+                id: centerOffsetSpinBox
                 icon: "vertical_align_center"
                 text: Translation.tr("Center section offset (px)")
                 value: Config.options.bar.centerOffset
                 from: -600
                 to: 600
-                stepSize: 10
+                stepSize: 1
+                ctrlStepSize: 10
                 onValueChanged: {
                     Config.options.bar.centerOffset = value;
                 }
@@ -169,7 +171,10 @@ ContentPage {
                 buttonRadius: Appearance.rounding.small
                 colBackground: Appearance.colors.colLayer1
                 colBackgroundHover: Appearance.colors.colLayer1Hover
-                onClicked: Config.options.bar.centerOffset = 0
+                onClicked: {
+                    Config.options.bar.centerOffset = 0;
+                    centerOffsetSpinBox.value = 0;
+                }
 
                 RowLayout {
                     id: resetOffsetRow
