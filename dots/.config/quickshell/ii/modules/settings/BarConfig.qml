@@ -142,6 +142,194 @@ ContentPage {
     }
 
     ContentSection {
+        id: elementOrderSection
+        icon: "reorder"
+        title: Translation.tr("Element order")
+
+        readonly property var elementMeta: ({
+            "appDrawer": { name: Translation.tr("App drawer"), icon: "apps", horizontalOnly: false },
+            "activeWindow": { name: Translation.tr("Active window"), icon: "web_asset", horizontalOnly: true },
+            "resources": { name: Translation.tr("Resources"), icon: "monitoring", horizontalOnly: false },
+            "media": { name: Translation.tr("Currently playing"), icon: "music_note", horizontalOnly: false },
+            "workspaces": { name: Translation.tr("Workspaces"), icon: "workspaces", horizontalOnly: false },
+            "clock": { name: Translation.tr("Date / Clock"), icon: "schedule", horizontalOnly: false },
+            "utilButtons": { name: Translation.tr("Utility buttons"), icon: "widgets", horizontalOnly: true },
+            "battery": { name: Translation.tr("Battery"), icon: "battery_full", horizontalOnly: false },
+            "weather": { name: Translation.tr("Weather"), icon: "cloud", horizontalOnly: true },
+            "tray": { name: Translation.tr("System tray"), icon: "shelf_auto_hide", horizontalOnly: false },
+            "indicators": { name: Translation.tr("Internet / Bluetooth & indicators"), icon: "wifi", horizontalOnly: false }
+        })
+
+        function moveElement(section, index, direction) {
+            const sections = ["start", "center", "end"];
+            const lists = {
+                start: Array.from(Config.options.bar.layout.start),
+                center: Array.from(Config.options.bar.layout.center),
+                end: Array.from(Config.options.bar.layout.end)
+            };
+            const list = lists[section];
+            const targetIndex = index + direction;
+
+            if (targetIndex >= 0 && targetIndex < list.length) {
+                const item = list.splice(index, 1)[0];
+                list.splice(targetIndex, 0, item);
+                Config.options.bar.layout[section] = list;
+                return;
+            }
+
+            const secIdx = sections.indexOf(section);
+            if (direction < 0 && secIdx > 0) {
+                const prevSec = sections[secIdx - 1];
+                const item = list.splice(index, 1)[0];
+                lists[prevSec].push(item);
+                Config.options.bar.layout[section] = list;
+                Config.options.bar.layout[prevSec] = lists[prevSec];
+            } else if (direction > 0 && secIdx < sections.length - 1) {
+                const nextSec = sections[secIdx + 1];
+                const item = list.splice(index, 1)[0];
+                lists[nextSec].unshift(item);
+                Config.options.bar.layout[section] = list;
+                Config.options.bar.layout[nextSec] = lists[nextSec];
+            }
+        }
+
+        function resetOrder() {
+            Config.options.bar.layout.start = ["appDrawer", "activeWindow"];
+            Config.options.bar.layout.center = ["resources", "media", "workspaces", "clock", "utilButtons", "battery"];
+            Config.options.bar.layout.end = ["weather", "tray", "indicators"];
+        }
+
+        component OrderSectionList: ContentSubsection {
+            id: sub
+            required property string sectionKey
+            readonly property var itemsList: Array.from(Config.options.bar.layout[sectionKey])
+
+            Repeater {
+                model: sub.itemsList
+                delegate: Rectangle {
+                    required property string modelData
+                    required property int index
+                    readonly property var meta: elementOrderSection.elementMeta[modelData] ?? { name: modelData, icon: "widgets", horizontalOnly: false }
+
+                    Layout.fillWidth: true
+                    implicitHeight: rowLayout.implicitHeight + 10
+                    radius: Appearance.rounding.small
+                    color: Appearance.colors.colLayer1
+
+                    RowLayout {
+                        id: rowLayout
+                        anchors {
+                            fill: parent
+                            leftMargin: 12
+                            rightMargin: 6
+                            topMargin: 5
+                            bottomMargin: 5
+                        }
+                        spacing: 8
+
+                        MaterialSymbol {
+                            text: meta.icon
+                            iconSize: Appearance.font.pixelSize.large
+                            color: Appearance.colors.colOnLayer1
+                        }
+
+                        StyledText {
+                            text: meta.name
+                            font.pixelSize: Appearance.font.pixelSize.normal
+                            color: Appearance.colors.colOnLayer1
+                            Layout.fillWidth: true
+                        }
+
+                        StyledText {
+                            visible: meta.horizontalOnly
+                            text: Translation.tr("Horizontal only")
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colSubtext
+                        }
+
+                        RippleButton {
+                            implicitWidth: 30
+                            implicitHeight: 30
+                            buttonRadius: Appearance.rounding.full
+                            enabled: !(sub.sectionKey === "start" && index === 0)
+                            onClicked: elementOrderSection.moveElement(sub.sectionKey, index, -1)
+                            MaterialSymbol {
+                                anchors.centerIn: parent
+                                text: "arrow_upward"
+                                iconSize: Appearance.font.pixelSize.normal
+                                color: Appearance.colors.colOnLayer1
+                            }
+                        }
+
+                        RippleButton {
+                            implicitWidth: 30
+                            implicitHeight: 30
+                            buttonRadius: Appearance.rounding.full
+                            enabled: !(sub.sectionKey === "end" && index === sub.itemsList.length - 1)
+                            onClicked: elementOrderSection.moveElement(sub.sectionKey, index, 1)
+                            MaterialSymbol {
+                                anchors.centerIn: parent
+                                text: "arrow_downward"
+                                iconSize: Appearance.font.pixelSize.normal
+                                color: Appearance.colors.colOnLayer1
+                            }
+                        }
+                    }
+                }
+            }
+
+            StyledText {
+                visible: sub.itemsList.length === 0
+                text: Translation.tr("No elements in this section")
+                font.pixelSize: Appearance.font.pixelSize.small
+                color: Appearance.colors.colSubtext
+                Layout.leftMargin: 8
+            }
+        }
+
+        OrderSectionList {
+            title: Translation.tr("Top / Left")
+            sectionKey: "start"
+        }
+
+        OrderSectionList {
+            title: Translation.tr("Center")
+            sectionKey: "center"
+        }
+
+        OrderSectionList {
+            title: Translation.tr("Bottom / Right")
+            sectionKey: "end"
+        }
+
+        RippleButton {
+            Layout.topMargin: 6
+            implicitHeight: resetRow.implicitHeight + 12
+            implicitWidth: resetRow.implicitWidth + 24
+            buttonRadius: Appearance.rounding.small
+            colBackground: Appearance.colors.colLayer1
+            colBackgroundHover: Appearance.colors.colLayer1Hover
+            onClicked: elementOrderSection.resetOrder()
+
+            RowLayout {
+                id: resetRow
+                anchors.centerIn: parent
+                spacing: 6
+                MaterialSymbol {
+                    text: "restart_alt"
+                    iconSize: Appearance.font.pixelSize.normal
+                    color: Appearance.colors.colOnLayer1
+                }
+                StyledText {
+                    text: Translation.tr("Reset to default")
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colOnLayer1
+                }
+            }
+        }
+    }
+
+    ContentSection {
         icon: "shelf_auto_hide"
         title: Translation.tr("Tray")
 

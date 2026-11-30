@@ -24,6 +24,285 @@ Item { // Bar content region
         color: Appearance.colors.colOutlineVariant
     }
 
+    function isElementVisible(elementId) {
+        if (elementId === "battery") return Battery.available;
+        return elementId === "appDrawer"
+            || elementId === "resources"
+            || elementId === "media"
+            || elementId === "workspaces"
+            || elementId === "clock"
+            || elementId === "tray"
+            || elementId === "indicators";
+    }
+
+    function hasPreviousVisible(list, index) {
+        if (!list) return false;
+        for (let i = 0; i < index; i++) {
+            if (isElementVisible(list[i])) return true;
+        }
+        return false;
+    }
+
+    function isLastVisible(list, index) {
+        if (!list) return true;
+        for (let i = index + 1; i < list.length; i++) {
+            if (isElementVisible(list[i])) return false;
+        }
+        return true;
+    }
+
+    component VerticalElementSlot: Item {
+        id: slot
+        required property string elementId
+        required property string section
+        required property int elementIndex
+        required property var sectionList
+
+        readonly property bool elementVisible: root.isElementVisible(elementId)
+        readonly property bool isFirst: !root.hasPreviousVisible(sectionList, elementIndex)
+        readonly property bool isLast: root.isLastVisible(sectionList, elementIndex)
+        readonly property bool showSeparator: section === "center" && (Config.options?.bar.borderless ?? false) && !isFirst
+        readonly property real topPad: {
+            if (elementId === "appDrawer" && section === "start" && isFirst)
+                return (Appearance.sizes.baseVerticalBarWidth - 40) / 2 + Appearance.sizes.hyprlandGapsOut;
+            if (elementId === "indicators" && section === "start" && isFirst)
+                return Appearance.rounding.screenRounding;
+            return 0;
+        }
+        readonly property real bottomPad: {
+            if (elementId === "appDrawer" && section === "end" && isLast)
+                return (Appearance.sizes.baseVerticalBarWidth - 40) / 2 + Appearance.sizes.hyprlandGapsOut;
+            if (elementId === "indicators" && section === "end" && isLast)
+                return Appearance.rounding.screenRounding;
+            return 0;
+        }
+
+        visible: elementVisible
+        implicitWidth: Appearance.sizes.baseVerticalBarWidth
+        implicitHeight: elementVisible ? ((showSeparator ? separator.implicitHeight + 4 : 0) + (loader.item ? loader.item.implicitHeight : 0) + topPad + bottomPad) : 0
+
+        Rectangle {
+            id: separator
+            visible: slot.showSeparator
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                leftMargin: Appearance.sizes.baseBarHeight / 3
+                rightMargin: Appearance.sizes.baseBarHeight / 3
+            }
+            height: 1
+            implicitHeight: 1
+            color: Appearance.colors.colOutlineVariant
+        }
+
+        Loader {
+            id: loader
+            active: slot.elementVisible
+            anchors {
+                top: separator.visible ? separator.bottom : parent.top
+                topMargin: (separator.visible ? 4 : 0) + slot.topPad
+                horizontalCenter: parent.horizontalCenter
+            }
+            sourceComponent: {
+                switch (slot.elementId) {
+                    case "appDrawer": return appDrawerComp;
+                    case "resources": return resourcesComp;
+                    case "media": return mediaComp;
+                    case "workspaces": return workspacesComp;
+                    case "clock": return clockComp;
+                    case "battery": return batteryComp;
+                    case "tray": return trayComp;
+                    case "indicators": return indicatorsComp;
+                    default: return null;
+                }
+            }
+        }
+    }
+
+    Component {
+        id: appDrawerComp
+        Bar.LeftSidebarButton {
+            colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
+        }
+    }
+
+    Component {
+        id: resourcesComp
+        Bar.BarGroup {
+            vertical: true
+            padding: 8
+            Resources {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+            }
+        }
+    }
+
+    Component {
+        id: mediaComp
+        Bar.BarGroup {
+            vertical: true
+            padding: 8
+            VerticalMedia {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+            }
+        }
+    }
+
+    Component {
+        id: workspacesComp
+        Bar.BarGroup {
+            vertical: true
+            padding: 6
+            Bar.Workspaces {
+                id: workspacesWidget
+                vertical: true
+                MouseArea {
+                    // Right-click to toggle overview
+                    anchors.fill: parent
+                    acceptedButtons: Qt.RightButton
+
+                    onPressed: event => {
+                        if (event.button === Qt.RightButton) {
+                            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: clockComp
+        Bar.BarGroup {
+            vertical: true
+            padding: 8
+            VerticalClockWidget {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+            }
+        }
+    }
+
+    Component {
+        id: batteryComp
+        Bar.BarGroup {
+            vertical: true
+            padding: 8
+            BatteryIndicator {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+            }
+        }
+    }
+
+    Component {
+        id: trayComp
+        Bar.SysTray {
+            vertical: true
+            width: Appearance.sizes.baseVerticalBarWidth
+            invertSide: Config?.options.bar.bottom
+        }
+    }
+
+    Component {
+        id: indicatorsComp
+        RippleButton { // Right sidebar button
+            id: rightSidebarButton
+
+            implicitHeight: indicatorsColumnLayout.implicitHeight + 4 * 2
+            implicitWidth: indicatorsColumnLayout.implicitWidth + 6 * 2
+
+            buttonRadius: Appearance.rounding.full
+            colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
+            colBackgroundHover: Appearance.colors.colLayer1Hover
+            colRipple: Appearance.colors.colLayer1Active
+            colBackgroundToggled: Appearance.colors.colSecondaryContainer
+            colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+            colRippleToggled: Appearance.colors.colSecondaryContainerActive
+            toggled: GlobalStates.sidebarRightOpen
+            property color colText: toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
+
+            Behavior on colText {
+                animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+            }
+
+            onPressed: {
+                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+            }
+
+            ColumnLayout {
+                id: indicatorsColumnLayout
+                anchors.centerIn: parent
+                property real realSpacing: 6
+                spacing: 0
+
+                Revealer {
+                    vertical: true
+                    reveal: Audio.sink?.audio?.muted ?? false
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
+                    Behavior on Layout.bottomMargin {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    }
+                    MaterialSymbol {
+                        text: "volume_off"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: rightSidebarButton.colText
+                    }
+                }
+                Revealer {
+                    vertical: true
+                    reveal: Audio.source?.audio?.muted ?? false
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
+                    Behavior on Layout.topMargin {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    }
+                    MaterialSymbol {
+                        text: "mic_off"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: rightSidebarButton.colText
+                    }
+                }
+                Bar.HyprlandXkbIndicator {
+                    vertical: true
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.bottomMargin: indicatorsColumnLayout.realSpacing
+                    color: rightSidebarButton.colText
+                }
+                Revealer {
+                    vertical: true
+                    reveal: Notifications.silent || Notifications.unread > 0
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
+                    implicitHeight: reveal ? notificationUnreadCount.implicitHeight : 0
+                    implicitWidth: reveal ? notificationUnreadCount.implicitWidth : 0
+                    Behavior on Layout.bottomMargin {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    }
+                    Bar.NotificationUnreadCount {
+                        id: notificationUnreadCount
+                    }
+                }
+                MaterialSymbol {
+                    text: Network.materialSymbol
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: rightSidebarButton.colText
+                }
+                MaterialSymbol {
+                    Layout.topMargin: indicatorsColumnLayout.realSpacing
+                    visible: BluetoothStatus.available
+                    text: BluetoothStatus.connected ? "bluetooth_connected" : BluetoothStatus.enabled ? "bluetooth" : "bluetooth_disabled"
+                    iconSize: Appearance.font.pixelSize.larger
+                    color: rightSidebarButton.colText
+                }
+            }
+        }
+    }
+
     // Background shadow
     Loader {
         active: Config.options.bar.showBackground && Config.options.bar.cornerStyle === 1
@@ -65,12 +344,19 @@ Item { // Bar content region
         ColumnLayout { // Content
             id: topSectionColumnLayout
             anchors.fill: parent
-            spacing: 10
+            spacing: 4
 
-            Bar.LeftSidebarButton { // Left sidebar button
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: (Appearance.sizes.baseVerticalBarWidth - implicitWidth) / 2 + Appearance.sizes.hyprlandGapsOut
-                colBackground: barTopSectionMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
+            Repeater {
+                model: Config.options.bar.layout.start
+                delegate: VerticalElementSlot {
+                    required property string modelData
+                    required property int index
+                    elementId: modelData
+                    section: "start"
+                    elementIndex: index
+                    sectionList: Config.options.bar.layout.start
+                    Layout.alignment: Qt.AlignHCenter
+                }
             }
 
             Item {
@@ -85,71 +371,17 @@ Item { // Bar content region
         anchors.centerIn: parent
         spacing: 4
 
-        Bar.BarGroup {
-            vertical: true
-            padding: 8
-            Resources {
-                Layout.fillWidth: true
-                Layout.fillHeight: false
+        Repeater {
+            model: Config.options.bar.layout.center
+            delegate: VerticalElementSlot {
+                required property string modelData
+                required property int index
+                elementId: modelData
+                section: "center"
+                elementIndex: index
+                sectionList: Config.options.bar.layout.center
+                anchors.horizontalCenter: parent.horizontalCenter
             }
-            
-            HorizontalBarSeparator {}
-
-            VerticalMedia {
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-            }
-        }
-
-        HorizontalBarSeparator {
-            visible: Config.options?.bar.borderless
-        }
-
-        Bar.BarGroup {
-            id: middleCenterGroup
-            vertical: true
-            padding: 6
-
-            Bar.Workspaces {
-                id: workspacesWidget
-                vertical: true
-                MouseArea {
-                    // Right-click to toggle overview
-                    anchors.fill: parent
-                    acceptedButtons: Qt.RightButton
-
-                    onPressed: event => {
-                        if (event.button === Qt.RightButton) {
-                            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
-                        }
-                    }
-                }
-            }
-        }
-
-        HorizontalBarSeparator {
-            visible: Config.options?.bar.borderless
-        }
-
-        Bar.BarGroup {
-            vertical: true
-            padding: 8
-            
-            VerticalClockWidget {
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-            }
-
-            HorizontalBarSeparator {
-                visible: Battery.available
-            }
-
-            BatteryIndicator {
-                visible: Battery.available
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-            }
-            
         }
     }
 
@@ -183,107 +415,16 @@ Item { // Bar content region
                 Layout.fillHeight: true 
             }
 
-            Bar.SysTray {
-                vertical: true
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-                invertSide: Config?.options.bar.bottom
-            }
-
-            RippleButton { // Right sidebar button
-                id: rightSidebarButton
-
-                Layout.alignment: Qt.AlignBottom | Qt.AlignHCenter
-                Layout.bottomMargin: Appearance.rounding.screenRounding
-                Layout.fillHeight: false
-
-                implicitHeight: indicatorsColumnLayout.implicitHeight + 4 * 2
-                implicitWidth: indicatorsColumnLayout.implicitWidth + 6 * 2
-
-                buttonRadius: Appearance.rounding.full
-                colBackground: barBottomSectionMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-                colBackgroundHover: Appearance.colors.colLayer1Hover
-                colRipple: Appearance.colors.colLayer1Active
-                colBackgroundToggled: Appearance.colors.colSecondaryContainer
-                colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-                colRippleToggled: Appearance.colors.colSecondaryContainerActive
-                toggled: GlobalStates.sidebarRightOpen
-                property color colText: toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
-
-                Behavior on colText {
-                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-                }
-
-                onPressed: {
-                    GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
-                }
-
-                ColumnLayout {
-                    id: indicatorsColumnLayout
-                    anchors.centerIn: parent
-                    property real realSpacing: 6
-                    spacing: 0
-
-                    Revealer {
-                        vertical: true
-                        reveal: Audio.sink?.audio?.muted ?? false
-                        Layout.fillWidth: true
-                        Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
-                        Behavior on Layout.bottomMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        MaterialSymbol {
-                            text: "volume_off"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: rightSidebarButton.colText
-                        }
-                    }
-                    Revealer {
-                        vertical: true
-                        reveal: Audio.source?.audio?.muted ?? false
-                        Layout.fillWidth: true
-                        Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
-                        Behavior on Layout.topMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        MaterialSymbol {
-                            text: "mic_off"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: rightSidebarButton.colText
-                        }
-                    }
-                    Bar.HyprlandXkbIndicator {
-                        vertical: true
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.bottomMargin: indicatorsColumnLayout.realSpacing
-                        color: rightSidebarButton.colText
-                    }
-                    Revealer {
-                        vertical: true
-                        reveal: Notifications.silent || Notifications.unread > 0
-                        Layout.fillWidth: true
-                        Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
-                        implicitHeight: reveal ? notificationUnreadCount.implicitHeight : 0
-                        implicitWidth: reveal ? notificationUnreadCount.implicitWidth : 0
-                        Behavior on Layout.bottomMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        Bar.NotificationUnreadCount {
-                            id: notificationUnreadCount
-                        }
-                    }
-                    MaterialSymbol {
-                        text: Network.materialSymbol
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
-                    }
-                    MaterialSymbol {
-                        Layout.topMargin: indicatorsColumnLayout.realSpacing
-                        visible: BluetoothStatus.available
-                        text: BluetoothStatus.connected ? "bluetooth_connected" : BluetoothStatus.enabled ? "bluetooth" : "bluetooth_disabled"
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
-                    }
+            Repeater {
+                model: Config.options.bar.layout.end
+                delegate: VerticalElementSlot {
+                    required property string modelData
+                    required property int index
+                    elementId: modelData
+                    section: "end"
+                    elementIndex: index
+                    sectionList: Config.options.bar.layout.end
+                    Layout.alignment: Qt.AlignHCenter
                 }
             }
         }

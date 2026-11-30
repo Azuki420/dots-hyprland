@@ -241,6 +241,11 @@ Singleton {
                 property bool showBackground: true
                 property bool verbose: true
                 property bool vertical: false
+                property JsonObject layout: JsonObject {
+                    property list<string> start: ["appDrawer", "activeWindow"]
+                    property list<string> center: ["resources", "media", "workspaces", "clock", "utilButtons", "battery"]
+                    property list<string> end: ["weather", "tray", "indicators"]
+                }
                 property JsonObject resources: JsonObject {
                     property bool alwaysShowSwap: true
                     property bool alwaysShowCpu: true
