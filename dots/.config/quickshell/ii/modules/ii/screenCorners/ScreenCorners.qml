@@ -15,8 +15,8 @@ Scope {
     property var actionForCorner: ({
         [RoundCorner.CornerEnum.TopLeft]: () => GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen,
         [RoundCorner.CornerEnum.BottomLeft]: () => GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen,
-        [RoundCorner.CornerEnum.TopRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen,
-        [RoundCorner.CornerEnum.BottomRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
+        [RoundCorner.CornerEnum.TopRight]: () => GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen,
+        [RoundCorner.CornerEnum.BottomRight]: () => GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen
     })
 
     component CornerPanelWindow: PanelWindow {

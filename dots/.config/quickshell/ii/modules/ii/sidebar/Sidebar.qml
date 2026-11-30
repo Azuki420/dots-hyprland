@@ -13,22 +13,32 @@ Scope {
 
     PanelWindow {
         id: panelWindow
-        visible: GlobalStates.sidebarRightOpen
+        visible: GlobalStates.sidebarOpen
 
         function hide() {
-            GlobalStates.sidebarRightOpen = false;
+            GlobalStates.sidebarOpen = false;
         }
 
         exclusiveZone: 0
         implicitWidth: sidebarWidth
-        WlrLayershell.namespace: "quickshell:sidebarRight"
-        WlrLayershell.keyboardFocus: GlobalStates.sidebarRightOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.namespace: "quickshell:sidebar"
+        WlrLayershell.keyboardFocus: GlobalStates.sidebarOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         color: "transparent"
+
+        readonly property bool anchorRight: {
+            const pos = Config.options?.sidebar.position ?? "auto";
+            if (pos === "left") return false;
+            if (pos === "right") return true;
+            if (Config.options?.bar.vertical) {
+                return Config.options?.bar.bottom ?? false;
+            }
+            return true;
+        }
 
         anchors {
             top: true
-            //right: true
-            left: true
+            left: !panelWindow.anchorRight
+            right: panelWindow.anchorRight
             bottom: true
         }
 
@@ -48,64 +58,65 @@ Scope {
 
         Loader {
             id: sidebarContentLoader
-            active: GlobalStates.sidebarRightOpen || Config?.options.sidebar.keepRightSidebarLoaded
+            active: GlobalStates.sidebarOpen || Config?.options.sidebar.keepSidebarLoaded
             anchors {
                 fill: parent
                 margins: Appearance.sizes.hyprlandGapsOut
-                leftMargin: Appearance.sizes.elevationMargin
+                leftMargin: panelWindow.anchorRight ? Appearance.sizes.elevationMargin : Appearance.sizes.hyprlandGapsOut
+                rightMargin: panelWindow.anchorRight ? Appearance.sizes.hyprlandGapsOut : Appearance.sizes.elevationMargin
             }
             width: sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
             height: parent.height - Appearance.sizes.hyprlandGapsOut * 2
 
-            focus: GlobalStates.sidebarRightOpen
+            focus: GlobalStates.sidebarOpen
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Escape) {
                     panelWindow.hide();
                 }
             }
 
-            sourceComponent: SidebarRightContent {}
+            sourceComponent: SidebarContent {}
         }
     }
 
     IpcHandler {
-        target: "sidebarRight"
+        target: "sidebar"
 
         function toggle(): void {
-            GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+            GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen;
         }
 
         function close(): void {
-            GlobalStates.sidebarRightOpen = false;
+            GlobalStates.sidebarOpen = false;
         }
 
         function open(): void {
-            GlobalStates.sidebarRightOpen = true;
+            GlobalStates.sidebarOpen = true;
         }
     }
 
     GlobalShortcut {
-        name: "sidebarRightToggle"
-        description: "Toggles right sidebar on press"
+        name: "sidebarToggle"
+        description: "Toggles sidebar on press"
 
         onPressed: {
-            GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+            GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen;
         }
     }
     GlobalShortcut {
-        name: "sidebarRightOpen"
-        description: "Opens right sidebar on press"
+        name: "sidebarOpen"
+        description: "Opens sidebar on press"
 
         onPressed: {
-            GlobalStates.sidebarRightOpen = true;
+            GlobalStates.sidebarOpen = true;
         }
     }
     GlobalShortcut {
-        name: "sidebarRightClose"
-        description: "Closes right sidebar on press"
+        name: "sidebarClose"
+        description: "Closes sidebar on press"
 
         onPressed: {
-            GlobalStates.sidebarRightOpen = false;
+            GlobalStates.sidebarOpen = false;
         }
     }
 }

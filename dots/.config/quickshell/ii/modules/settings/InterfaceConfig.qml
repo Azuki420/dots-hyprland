@@ -466,15 +466,44 @@ ContentPage {
         icon: "side_navigation"
         title: Translation.tr("Sidebars")
 
+        ContentSubsection {
+            title: Translation.tr("Sidebar position")
+
+            ConfigSelectionArray {
+                Layout.fillWidth: false
+                currentValue: Config.options.sidebar.position
+                onSelected: newValue => {
+                    Config.options.sidebar.position = newValue;
+                }
+                options: [
+                    {
+                        displayName: Translation.tr("Auto"),
+                        icon: "auto_awesome",
+                        value: "auto"
+                    },
+                    {
+                        displayName: Translation.tr("Left"),
+                        icon: "arrow_back",
+                        value: "left"
+                    },
+                    {
+                        displayName: Translation.tr("Right"),
+                        icon: "arrow_forward",
+                        value: "right"
+                    }
+                ]
+            }
+        }
+
         ConfigSwitch {
             buttonIcon: "memory"
-            text: Translation.tr('Keep right sidebar loaded')
-            checked: Config.options.sidebar.keepRightSidebarLoaded
+            text: Translation.tr('Keep sidebar loaded')
+            checked: Config.options.sidebar.keepSidebarLoaded
             onCheckedChanged: {
-                Config.options.sidebar.keepRightSidebarLoaded = checked;
+                Config.options.sidebar.keepSidebarLoaded = checked;
             }
             StyledToolTip {
-                text: Translation.tr("When enabled keeps the content of the right sidebar loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help")
+                text: Translation.tr("When enabled keeps the content of the sidebar loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help")
             }
         }
 

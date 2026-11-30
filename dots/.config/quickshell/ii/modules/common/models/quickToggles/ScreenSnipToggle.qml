@@ -13,7 +13,7 @@ QuickToggleModel {
     icon: "screenshot_region"
 
     mainAction: () => {
-        GlobalStates.sidebarRightOpen = false;
+        GlobalStates.sidebarOpen = false;
         delayedActionTimer.start();
     }
     Timer {

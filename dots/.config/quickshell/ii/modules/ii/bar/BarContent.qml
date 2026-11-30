@@ -206,7 +206,7 @@ Item { // Bar content region
             implicitWidth: clockGroup.implicitWidth
             implicitHeight: clockGroup.implicitHeight
             onPressed: {
-                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+                GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen;
             }
             BarGroup {
                 id: clockGroup
@@ -253,8 +253,8 @@ Item { // Bar content region
 
     Component {
         id: indicatorsComp
-        RippleButton { // Right sidebar button
-            id: rightSidebarButton
+        RippleButton { // Sidebar button
+            id: sidebarButton
 
             implicitWidth: indicatorsRowLayout.implicitWidth + 10 * 2
             implicitHeight: indicatorsRowLayout.implicitHeight + 5 * 2
@@ -266,7 +266,7 @@ Item { // Bar content region
             colBackgroundToggled: Appearance.colors.colSecondaryContainer
             colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
             colRippleToggled: Appearance.colors.colSecondaryContainerActive
-            toggled: GlobalStates.sidebarRightOpen
+            toggled: GlobalStates.sidebarOpen
             property color colText: toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
 
             Behavior on colText {
@@ -274,7 +274,7 @@ Item { // Bar content region
             }
 
             onPressed: {
-                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+                GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen;
             }
 
             RowLayout {
@@ -293,7 +293,7 @@ Item { // Bar content region
                     MaterialSymbol {
                         text: "volume_off"
                         iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
+                        color: sidebarButton.colText
                     }
                 }
                 Revealer {
@@ -306,13 +306,13 @@ Item { // Bar content region
                     MaterialSymbol {
                         text: "mic_off"
                         iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
+                        color: sidebarButton.colText
                     }
                 }
                 HyprlandXkbIndicator {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.rightMargin: indicatorsRowLayout.realSpacing
-                    color: rightSidebarButton.colText
+                    color: sidebarButton.colText
                 }
                 Revealer {
                     reveal: Notifications.silent || Notifications.unread > 0
@@ -330,14 +330,14 @@ Item { // Bar content region
                 MaterialSymbol {
                     text: Network.materialSymbol
                     iconSize: Appearance.font.pixelSize.larger
-                    color: rightSidebarButton.colText
+                    color: sidebarButton.colText
                 }
                 MaterialSymbol {
                     Layout.leftMargin: indicatorsRowLayout.realSpacing
                     visible: BluetoothStatus.available
                     text: BluetoothStatus.connected ? "bluetooth_connected" : BluetoothStatus.enabled ? "bluetooth" : "bluetooth_disabled"
                     iconSize: Appearance.font.pixelSize.larger
-                    color: rightSidebarButton.colText
+                    color: sidebarButton.colText
                 }
             }
         }
@@ -462,7 +462,7 @@ Item { // Bar content region
         onMovedAway: GlobalStates.osdVolumeOpen = false;
         onPressed: event => {
             if (event.button === Qt.LeftButton) {
-                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+                GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen;
             }
         }
 

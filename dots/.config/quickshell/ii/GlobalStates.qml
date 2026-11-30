@@ -12,7 +12,7 @@ Singleton {
     property bool barOpen: true
     property bool crosshairOpen: false
     property bool sidebarLeftOpen: false
-    property bool sidebarRightOpen: false
+    property bool sidebarOpen: false
     property bool mediaControlsOpen: false
     property bool osdBrightnessOpen: false
     property bool osdVolumeOpen: false
@@ -35,7 +35,7 @@ Singleton {
     onAppDrawerOpenChanged: {
         if (GlobalStates.appDrawerOpen) {
             GlobalStates.sidebarLeftOpen = false;
-            GlobalStates.sidebarRightOpen = false;
+            GlobalStates.sidebarOpen = false;
             GlobalStates.overviewOpen = false;
         }
     }
@@ -52,8 +52,8 @@ Singleton {
         }
     }
 
-    onSidebarRightOpenChanged: {
-        if (GlobalStates.sidebarRightOpen) {
+    onSidebarOpenChanged: {
+        if (GlobalStates.sidebarOpen) {
             Notifications.timeoutAll();
             Notifications.markAllRead();
         }

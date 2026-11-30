@@ -9,13 +9,13 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Hyprland
 
-import qs.modules.ii.sidebarRight.quickToggles
-import qs.modules.ii.sidebarRight.quickToggles.classicStyle
+import qs.modules.ii.sidebar.quickToggles
+import qs.modules.ii.sidebar.quickToggles.classicStyle
 
-import qs.modules.ii.sidebarRight.bluetoothDevices
-import qs.modules.ii.sidebarRight.nightLight
-import qs.modules.ii.sidebarRight.volumeMixer
-import qs.modules.ii.sidebarRight.wifiNetworks
+import qs.modules.ii.sidebar.bluetoothDevices
+import qs.modules.ii.sidebar.nightLight
+import qs.modules.ii.sidebar.volumeMixer
+import qs.modules.ii.sidebar.wifiNetworks
 
 Item {
     id: root
@@ -31,8 +31,8 @@ Item {
 
     Connections {
         target: GlobalStates
-        function onSidebarRightOpenChanged() {
-            if (!GlobalStates.sidebarRightOpen) {
+        function onSidebarOpenChanged() {
+            if (!GlobalStates.sidebarOpen) {
                 root.showWifiDialog = false;
                 root.showBluetoothDialog = false;
                 root.showAudioOutputDialog = false;
@@ -41,14 +41,14 @@ Item {
         }
     }
 
-    implicitHeight: sidebarRightBackground.implicitHeight
-    implicitWidth: sidebarRightBackground.implicitWidth
+    implicitHeight: sidebarBackground.implicitHeight
+    implicitWidth: sidebarBackground.implicitWidth
 
     StyledRectangularShadow {
-        target: sidebarRightBackground
+        target: sidebarBackground
     }
     Rectangle {
-        id: sidebarRightBackground
+        id: sidebarBackground
 
         anchors.fill: parent
         implicitHeight: parent.height - Appearance.sizes.hyprlandGapsOut * 2
@@ -279,7 +279,7 @@ Item {
                 toggled: false
                 buttonIcon: "settings"
                 onClicked: {
-                    GlobalStates.sidebarRightOpen = false;
+                    GlobalStates.sidebarOpen = false;
                     Quickshell.execDetached(["qs", "-p", root.settingsQmlPath]);
                 }
                 StyledToolTip {

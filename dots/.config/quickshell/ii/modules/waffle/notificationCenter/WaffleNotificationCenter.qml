@@ -14,14 +14,14 @@ Scope {
     Connections {
         target: GlobalStates
 
-        function onSidebarRightOpenChanged() {
-            if (GlobalStates.sidebarRightOpen) panelLoader.active = true;
+        function onSidebarOpenChanged() {
+            if (GlobalStates.sidebarOpen) panelLoader.active = true;
         }
     }
 
     Loader {
         id: panelLoader
-        active: GlobalStates.sidebarRightOpen
+        active: GlobalStates.sidebarOpen
         sourceComponent: PanelWindow {
             id: panelWindow
             exclusiveZone: 0
@@ -47,8 +47,8 @@ Scope {
 
             Connections {
                 target: GlobalStates
-                function onSidebarRightOpenChanged() {
-                    if (!GlobalStates.sidebarRightOpen) content.close();
+                function onSidebarOpenChanged() {
+                    if (!GlobalStates.sidebarOpen) content.close();
                 }
             }
 
@@ -57,7 +57,7 @@ Scope {
                 anchors.fill: parent
 
                 onClosed: {
-                    GlobalStates.sidebarRightOpen = false;
+                    GlobalStates.sidebarOpen = false;
                     panelLoader.active = false;
                 }
             }
@@ -65,11 +65,11 @@ Scope {
     }
 
     function toggleOpen() {
-        GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+        GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen;
     }
 
     IpcHandler {
-        target: "sidebarRight"
+        target: "sidebar"
 
         function toggle() {
             root.toggleOpen();
@@ -77,7 +77,7 @@ Scope {
     }
 
     GlobalShortcut {
-        name: "sidebarRightToggle"
+        name: "sidebarToggle"
         description: "Toggles notification center on press"
 
         onPressed: root.toggleOpen();

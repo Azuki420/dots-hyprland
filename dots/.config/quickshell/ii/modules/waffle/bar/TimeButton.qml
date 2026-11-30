@@ -12,9 +12,9 @@ BarButton {
     leftPadding: 12
     rightPadding: 22
 
-    checked: GlobalStates.sidebarRightOpen
+    checked: GlobalStates.sidebarOpen
     onClicked: {
-        GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+        GlobalStates.sidebarOpen = !GlobalStates.sidebarOpen;
     }
 
     contentItem: Item {
