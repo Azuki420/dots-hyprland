@@ -232,8 +232,31 @@ ContentPage {
     ContentSection {
         icon: "weather_mix"
         title: Translation.tr("Weather")
+        ContentSubsection {
+            title: Translation.tr("Location")
+            ConfigSelectionArray {
+                Layout.fillWidth: false
+                currentValue: Config.options.bar.weather.locationMode
+                onSelected: newValue => {
+                    Config.options.bar.weather.locationMode = newValue;
+                }
+                options: [
+                    {
+                        displayName: Translation.tr("Auto"),
+                        icon: "auto_awesome",
+                        value: "auto"
+                    },
+                    {
+                        displayName: Translation.tr("Custom"),
+                        icon: "location_on",
+                        value: "custom"
+                    }
+                ]
+            }
+        }
         ConfigRow {
             ConfigSwitch {
+                enabled: Config.options.bar.weather.locationMode === "auto"
                 buttonIcon: "assistant_navigation"
                 text: Translation.tr("Enable GPS based location")
                 checked: Config.options.bar.weather.enableGPS
@@ -255,6 +278,7 @@ ContentPage {
         }
         
         MaterialTextArea {
+            visible: Config.options.bar.weather.locationMode === "custom"
             Layout.fillWidth: true
             placeholderText: Translation.tr("City name")
             text: Config.options.bar.weather.city

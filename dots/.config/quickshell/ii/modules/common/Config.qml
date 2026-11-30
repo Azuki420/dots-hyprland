@@ -244,9 +244,9 @@ Singleton {
                 property bool vertical: false
                 property int centerOffset: 0 // Offset in px for the center section along the bar axis
                 property JsonObject layout: JsonObject {
-                    property list<string> start: ["appDrawer", "activeWindow"]
+                    property list<string> start: ["appDrawer", "activeWindow", "weather"]
                     property list<string> center: ["resources", "media", "workspaces", "clock", "utilButtons", "battery"]
-                    property list<string> end: ["weather", "tray", "indicators"]
+                    property list<string> end: ["tray", "indicators"]
                 }
                 property JsonObject resources: JsonObject {
                     property bool alwaysShowSwap: true
@@ -276,8 +276,9 @@ Singleton {
                 }
                 property JsonObject weather: JsonObject {
                     property bool enable: false
+                    property string locationMode: "auto" // "auto" | "custom"
                     property bool enableGPS: true // gps based location
-                    property string city: "" // When 'enableGPS' is false
+                    property string city: "" // Used when locationMode is "custom"
                     property bool useUSCS: false // Instead of metric (SI) units
                     property int fetchInterval: 10 // minutes
                 }

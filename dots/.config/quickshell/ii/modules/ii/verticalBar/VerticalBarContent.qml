@@ -9,6 +9,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
 import qs.modules.ii.bar as Bar
+import qs.modules.ii.bar.weather
 
 Item { // Bar content region
     id: root
@@ -26,11 +27,13 @@ Item { // Bar content region
 
     function isElementVisible(elementId) {
         if (elementId === "battery") return Battery.available;
+        if (elementId === "weather") return Config.options.bar.weather.enable;
         return elementId === "appDrawer"
             || elementId === "resources"
             || elementId === "media"
             || elementId === "workspaces"
             || elementId === "clock"
+            || elementId === "weather"
             || elementId === "tray"
             || elementId === "indicators";
     }
@@ -112,6 +115,7 @@ Item { // Bar content region
                     case "workspaces": return workspacesComp;
                     case "clock": return clockComp;
                     case "battery": return batteryComp;
+                    case "weather": return weatherComp;
                     case "tray": return trayComp;
                     case "indicators": return indicatorsComp;
                     default: return null;
@@ -194,6 +198,18 @@ Item { // Bar content region
             BatteryIndicator {
                 Layout.fillWidth: true
                 Layout.fillHeight: false
+            }
+        }
+    }
+
+    Component {
+        id: weatherComp
+        Bar.BarGroup {
+            vertical: true
+            padding: 6
+            WeatherBar {
+                vertical: true
+                Layout.fillWidth: true
             }
         }
     }

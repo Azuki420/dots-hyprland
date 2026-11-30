@@ -12,15 +12,33 @@ Singleton {
     id: root
     // 10 minute
     readonly property int fetchInterval: Config.options.bar.weather.fetchInterval * 60 * 1000
+    readonly property string locationMode: Config.options.bar.weather.locationMode ?? "auto"
     readonly property string city: Config.options.bar.weather.city
     readonly property bool useUSCS: Config.options.bar.weather.useUSCS
-    property bool gpsActive: Config.options.bar.weather.enableGPS
+    property bool gpsActive: root.locationMode === "auto" && Config.options.bar.weather.enableGPS
 
     onUseUSCSChanged: {
         root.getData();
     }
-    onCityChanged: {
+    onLocationModeChanged: {
+        if (root.gpsActive) {
+            positionSource.start();
+        } else {
+            positionSource.stop();
+        }
         root.getData();
+    }
+    onCityChanged: {
+        if (root.locationMode === "custom") {
+            cityDebounceTimer.restart();
+        }
+    }
+
+    Timer {
+        id: cityDebounceTimer
+        interval: 500
+        repeat: false
+        onTriggered: root.getData()
     }
 
     property var location: ({
@@ -83,10 +101,10 @@ Singleton {
     function getData() {
         let command = "curl -s wttr.in";
 
-        if (root.gpsActive && root.location.valid) {
-            command += `/${root.location.lat},${root.location.long}`;
-        } else {
+        if (root.locationMode === "custom") {
             command += `/${formatCityName(root.city)}`;
+        } else if (root.gpsActive && root.location.valid) {
+            command += `/${root.location.lat},${root.location.long}`;
         }
 
         // format as json

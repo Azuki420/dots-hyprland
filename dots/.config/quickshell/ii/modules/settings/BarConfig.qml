@@ -204,7 +204,7 @@ ContentPage {
             "clock": { name: Translation.tr("Date / Clock"), icon: "schedule", horizontalOnly: false },
             "utilButtons": { name: Translation.tr("Utility buttons"), icon: "widgets", horizontalOnly: true },
             "battery": { name: Translation.tr("Battery"), icon: "battery_full", horizontalOnly: false },
-            "weather": { name: Translation.tr("Weather"), icon: "cloud", horizontalOnly: true },
+            "weather": { name: Translation.tr("Weather"), icon: "cloud", horizontalOnly: false },
             "tray": { name: Translation.tr("System tray"), icon: "shelf_auto_hide", horizontalOnly: false },
             "indicators": { name: Translation.tr("Internet / Bluetooth & indicators"), icon: "wifi", horizontalOnly: false }
         })
@@ -243,9 +243,9 @@ ContentPage {
         }
 
         function resetOrder() {
-            Config.options.bar.layout.start = ["appDrawer", "activeWindow"];
+            Config.options.bar.layout.start = ["appDrawer", "activeWindow", "weather"];
             Config.options.bar.layout.center = ["resources", "media", "workspaces", "clock", "utilButtons", "battery"];
-            Config.options.bar.layout.end = ["weather", "tray", "indicators"];
+            Config.options.bar.layout.end = ["tray", "indicators"];
         }
 
         component OrderSectionList: ContentSubsection {
@@ -484,6 +484,40 @@ ContentPage {
             checked: Config.options.bar.weather.enable
             onCheckedChanged: {
                 Config.options.bar.weather.enable = checked;
+            }
+        }
+
+        ContentSubsection {
+            title: Translation.tr("Location")
+            ConfigSelectionArray {
+                Layout.fillWidth: false
+                currentValue: Config.options.bar.weather.locationMode
+                onSelected: newValue => {
+                    Config.options.bar.weather.locationMode = newValue;
+                }
+                options: [
+                    {
+                        displayName: Translation.tr("Auto"),
+                        icon: "auto_awesome",
+                        value: "auto"
+                    },
+                    {
+                        displayName: Translation.tr("Custom"),
+                        icon: "location_on",
+                        value: "custom"
+                    }
+                ]
+            }
+        }
+
+        MaterialTextArea {
+            visible: Config.options.bar.weather.locationMode === "custom"
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("City name")
+            text: Config.options.bar.weather.city
+            wrapMode: TextEdit.Wrap
+            onTextChanged: {
+                Config.options.bar.weather.city = text;
             }
         }
     }

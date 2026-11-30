@@ -9,9 +9,10 @@ import QtQuick.Layouts
 
 MouseArea {
     id: root
+    property bool vertical: false
     property bool hovered: false
-    implicitWidth: rowLayout.implicitWidth + 10 * 2
-    implicitHeight: Appearance.sizes.barHeight
+    implicitWidth: root.vertical ? (gridLayout.implicitWidth + 4) : (gridLayout.implicitWidth + 10 * 2)
+    implicitHeight: root.vertical ? (gridLayout.implicitHeight + 6) : Appearance.sizes.barHeight
 
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     hoverEnabled: !Config.options.bar.tooltips.clickToShow
@@ -28,24 +29,32 @@ MouseArea {
         }
     }
 
-    RowLayout {
-        id: rowLayout
+    GridLayout {
+        id: gridLayout
         anchors.centerIn: parent
+        columns: root.vertical ? 1 : 2
+        rowSpacing: 2
+        columnSpacing: 6
 
         MaterialSymbol {
+            Layout.row: root.vertical ? 1 : 0
+            Layout.column: 0
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
             fill: 0
             text: Icons.getWeatherIcon(Weather.data.wCode) ?? "cloud"
             iconSize: Appearance.font.pixelSize.large
             color: Appearance.colors.colOnLayer1
-            Layout.alignment: Qt.AlignVCenter
         }
 
         StyledText {
+            Layout.row: 0
+            Layout.column: root.vertical ? 0 : 1
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
             visible: true
             font.pixelSize: Appearance.font.pixelSize.small
             color: Appearance.colors.colOnLayer1
             text: Weather.data?.temp ?? "--°"
-            Layout.alignment: Qt.AlignVCenter
         }
     }
 
