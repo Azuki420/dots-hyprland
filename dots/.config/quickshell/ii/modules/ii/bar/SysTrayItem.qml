@@ -13,18 +13,39 @@ MouseArea {
     id: root
     required property SystemTrayItem item
     property bool targetMenuOpen: false
+    property bool dragEnabled: true
+    property int dragAxis: Drag.XAndYAxis
+    readonly property bool dragging: drag.active
+    readonly property alias dragContent: contentItem
+    property bool wasDragged: false
 
     signal menuOpened(qsWindow: var)
     signal menuClosed()
+    signal dragStarted()
+    signal dragMoved()
+    signal dragFinished(bool canceled)
 
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     implicitWidth: 20
     implicitHeight: 20
+    z: root.dragging ? 100 : 0
+
+    drag.target: root.dragEnabled ? contentItem : null
+    drag.axis: root.dragAxis
+    drag.threshold: 4
+
+    onDraggingChanged: {
+        if (root.dragging) {
+            root.wasDragged = true;
+            root.dragStarted();
+        }
+    }
+
     onPressed: (event) => {
         switch (event.button) {
         case Qt.LeftButton:
-            item.activate();
+            root.wasDragged = false;
             break;
         case Qt.RightButton:
             if (item.hasMenu)
@@ -35,6 +56,32 @@ MouseArea {
             break;
         }
         event.accepted = true;
+    }
+    onPositionChanged: {
+        if (root.drag.active) {
+            root.dragMoved();
+        }
+    }
+    onReleased: (event) => {
+        if (event.button === Qt.LeftButton) {
+            if (root.wasDragged) {
+                contentItem.x = 0;
+                contentItem.y = 0;
+                root.dragFinished(false);
+            } else {
+                item.activate();
+            }
+            root.wasDragged = false;
+        }
+        event.accepted = true;
+    }
+    onCanceled: {
+        if (root.wasDragged) {
+            contentItem.x = 0;
+            contentItem.y = 0;
+            root.dragFinished(true);
+            root.wasDragged = false;
+        }
     }
     onEntered: {
         tooltip.text = TrayService.getTooltipForItem(root.item);
@@ -68,37 +115,44 @@ MouseArea {
         }
     }
 
-    IconImage {
-        id: trayIcon
-        visible: !Config.options.tray.monochromeIcons
-        source: root.item.icon
-        anchors.centerIn: parent
-        width: parent.width
-        height: parent.height
-    }
+    Item {
+        id: contentItem
+        width: root.width
+        height: root.height
+        opacity: root.dragging ? 0.75 : 1.0
 
-    Loader {
-        active: Config.options.tray.monochromeIcons
-        anchors.fill: trayIcon
-        sourceComponent: Item {
-            Desaturate {
-                id: desaturatedIcon
-                visible: false // There's already color overlay
-                anchors.fill: parent
-                source: trayIcon
-                desaturation: 0.8 // 1.0 means fully grayscale
-            }
-            ColorOverlay {
-                anchors.fill: desaturatedIcon
-                source: desaturatedIcon
-                color: ColorUtils.transparentize(Appearance.colors.colOnLayer0, 0.9)
+        IconImage {
+            id: trayIcon
+            visible: !Config.options.tray.monochromeIcons
+            source: root.item.icon
+            anchors.centerIn: parent
+            width: parent.width
+            height: parent.height
+        }
+
+        Loader {
+            active: Config.options.tray.monochromeIcons
+            anchors.fill: trayIcon
+            sourceComponent: Item {
+                Desaturate {
+                    id: desaturatedIcon
+                    visible: false // There's already color overlay
+                    anchors.fill: parent
+                    source: trayIcon
+                    desaturation: 0.8 // 1.0 means fully grayscale
+                }
+                ColorOverlay {
+                    anchors.fill: desaturatedIcon
+                    source: desaturatedIcon
+                    color: ColorUtils.transparentize(Appearance.colors.colOnLayer0, 0.9)
+                }
             }
         }
     }
 
     PopupToolTip {
         id: tooltip
-        extraVisibleCondition: root.containsMouse
+        extraVisibleCondition: root.containsMouse && !root.dragging
         alternativeVisibleCondition: extraVisibleCondition
         anchorEdges: (!Config.options.bar.bottom && !Config.options.bar.vertical) ? Edges.Bottom : Edges.Top
     }
