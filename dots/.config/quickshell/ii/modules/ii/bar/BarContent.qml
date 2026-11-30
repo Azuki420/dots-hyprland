@@ -428,6 +428,7 @@ Item { // Bar content region
             top: parent.top
             bottom: parent.bottom
             horizontalCenter: parent.horizontalCenter
+            horizontalCenterOffset: Config.options?.bar.centerOffset ?? 0
         }
         spacing: 4
 

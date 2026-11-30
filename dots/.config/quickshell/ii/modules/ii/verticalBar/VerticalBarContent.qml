@@ -330,7 +330,7 @@ Item { // Bar content region
         anchors.top: parent.top
         implicitHeight: topSectionColumnLayout.implicitHeight
         implicitWidth: Appearance.sizes.baseVerticalBarWidth
-        height: (root.height - middleSection.height) / 2
+        height: Math.max(0, (root.height - middleSection.height) / 2 + (Config.options?.bar.centerOffset ?? 0))
         width: Appearance.sizes.verticalBarWidth
 
         onScrollDown: Brightness.decreaseBrightness()
@@ -368,7 +368,11 @@ Item { // Bar content region
 
     Column { // Middle section
         id: middleSection
-        anchors.centerIn: parent
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            verticalCenter: parent.verticalCenter
+            verticalCenterOffset: Config.options?.bar.centerOffset ?? 0
+        }
         spacing: 4
 
         Repeater {

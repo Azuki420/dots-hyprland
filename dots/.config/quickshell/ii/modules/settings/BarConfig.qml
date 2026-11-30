@@ -145,6 +145,49 @@ ContentPage {
                 }
             }
         }
+
+        ConfigRow {
+            Layout.fillWidth: true
+
+            ConfigSpinBox {
+                icon: "vertical_align_center"
+                text: Translation.tr("Center section offset (px)")
+                value: Config.options.bar.centerOffset
+                from: -600
+                to: 600
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.bar.centerOffset = value;
+                }
+            }
+
+            RippleButton {
+                enabled: Config.options.bar.centerOffset !== 0
+                opacity: enabled ? 1.0 : 0.5
+                implicitHeight: resetOffsetRow.implicitHeight + 12
+                implicitWidth: resetOffsetRow.implicitWidth + 24
+                buttonRadius: Appearance.rounding.small
+                colBackground: Appearance.colors.colLayer1
+                colBackgroundHover: Appearance.colors.colLayer1Hover
+                onClicked: Config.options.bar.centerOffset = 0
+
+                RowLayout {
+                    id: resetOffsetRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    MaterialSymbol {
+                        text: "restart_alt"
+                        iconSize: Appearance.font.pixelSize.normal
+                        color: Appearance.colors.colOnLayer1
+                    }
+                    StyledText {
+                        text: Translation.tr("Reset to default")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colOnLayer1
+                    }
+                }
+            }
+        }
     }
 
     ContentSection {
