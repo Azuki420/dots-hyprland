@@ -102,9 +102,17 @@ Singleton {
         "395": "snowing"
     })
 
+    property var weatherNightIconMap: ({
+        "113": "bedtime",
+        "116": "partly_cloudy_night"
+    })
+
     
-    function getWeatherIcon(code) {
+    function getWeatherIcon(code, isNight = false) {
         const key = String(code)
+        if (isNight && weatherNightIconMap.hasOwnProperty(key)) {
+            return weatherNightIconMap[key]
+        }
         if (weatherIconMap.hasOwnProperty(key)) {
             return weatherIconMap[key]
         }

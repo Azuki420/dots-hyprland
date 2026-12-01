@@ -44,7 +44,7 @@ MouseArea {
             Layout.column: 0
             Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
             fill: 0
-            text: Icons.getWeatherIcon(Weather.data.wCode) ?? "cloud"
+            text: Icons.getWeatherIcon(Weather.data.wCode, Weather.isNight) ?? "cloud"
             iconSize: Appearance.font.pixelSize.large
             color: Appearance.colors.colOnLayer1
         }

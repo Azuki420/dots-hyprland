@@ -48,6 +48,37 @@ Singleton {
         lon: 0
     })
 
+    readonly property bool isNight: {
+        const parseAmPm = (str) => {
+            if (!str || typeof str !== "string") return -1;
+            const m = str.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+            if (!m) return -1;
+            let h = parseInt(m[1], 10) % 12;
+            if (m[3].toUpperCase() === "PM") h += 12;
+            return h * 60 + parseInt(m[2], 10);
+        };
+        const sunriseMin = parseAmPm(root.data?.sunrise);
+        const sunsetMin = parseAmPm(root.data?.sunset);
+        const timeStr = String(DateTime.time ?? "");
+        const nowMatch = timeStr.match(/(\d{1,2}):(\d{2})/);
+        let nowMin = -1;
+        if (nowMatch) {
+            let h = parseInt(nowMatch[1], 10);
+            const isPm = /pm/i.test(timeStr);
+            const isAm = /am/i.test(timeStr);
+            if (isPm && h < 12) h += 12;
+            if (isAm && h === 12) h = 0;
+            nowMin = h * 60 + parseInt(nowMatch[2], 10);
+        } else {
+            const d = new Date();
+            nowMin = d.getHours() * 60 + d.getMinutes();
+        }
+        if (sunriseMin >= 0 && sunsetMin >= 0) {
+            return nowMin < sunriseMin || nowMin >= sunsetMin;
+        }
+        return nowMin < 360 || nowMin >= 1200;
+    }
+
     property var data: ({
         uv: "--",
         humidity: "--",
