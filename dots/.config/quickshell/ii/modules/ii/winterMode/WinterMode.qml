@@ -1,6 +1,7 @@
 import qs.modules.common
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 
 Scope {
@@ -14,7 +15,11 @@ Scope {
             required property var modelData
             screen: modelData
 
-            visible: Config.options?.winterMode.enable ?? false
+            readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
+            readonly property var workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor?.name)
+            readonly property bool isFullscreen: workspacesForMonitor.some(workspace => workspace.active && workspace.toplevels.values.some(w => w.wayland?.fullscreen))
+
+            visible: (Config.options?.winterMode.enable ?? false) && !((Config.options?.winterMode.hideOnFullscreen ?? true) && isFullscreen)
             anchors {
                 top: true
                 bottom: true

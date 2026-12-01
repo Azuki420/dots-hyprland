@@ -978,6 +978,7 @@ ContentPage {
             colBackgroundHover: Appearance.colors.colLayer1Hover
             onClicked: {
                 Config.options.winterMode.aboveWindows = true;
+                Config.options.winterMode.hideOnFullscreen = true;
                 Config.options.winterMode.count = 120;
                 Config.options.winterMode.speed = 1.0;
                 Config.options.winterMode.size = 1.0;
@@ -1008,6 +1009,7 @@ ContentPage {
         }
 
         ConfigRow {
+            uniform: true
             ConfigSwitch {
                 buttonIcon: "ac_unit"
                 text: Translation.tr("Enable falling snow")
@@ -1023,6 +1025,15 @@ ContentPage {
                 onCheckedChanged: {
                     Config.options.winterMode.aboveWindows = checked;
                 }
+            }
+        }
+
+        ConfigSwitch {
+            buttonIcon: "fullscreen_exit"
+            text: Translation.tr("Hide on fullscreen")
+            checked: Config.options.winterMode.hideOnFullscreen
+            onCheckedChanged: {
+                Config.options.winterMode.hideOnFullscreen = checked;
             }
         }
 
@@ -1109,6 +1120,7 @@ ContentPage {
             onClicked: {
                 Config.options.rainMode.thunderstorm = false;
                 Config.options.rainMode.aboveWindows = true;
+                Config.options.rainMode.hideOnFullscreen = true;
                 Config.options.rainMode.count = 160;
                 Config.options.rainMode.speed = 1.0;
                 Config.options.rainMode.size = 1.0;
@@ -1159,6 +1171,15 @@ ContentPage {
                 onCheckedChanged: {
                     Config.options.rainMode.aboveWindows = checked;
                 }
+            }
+        }
+
+        ConfigSwitch {
+            buttonIcon: "fullscreen_exit"
+            text: Translation.tr("Hide on fullscreen")
+            checked: Config.options.rainMode.hideOnFullscreen
+            onCheckedChanged: {
+                Config.options.rainMode.hideOnFullscreen = checked;
             }
         }
 
