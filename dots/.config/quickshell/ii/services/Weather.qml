@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
 import QtPositioning
 
@@ -231,6 +232,42 @@ Singleton {
         }
         openMeteoFetcher.command[2] = cmd;
         openMeteoFetcher.running = true;
+    }
+
+    function openForecastInBrowser() {
+        const provider = Config.options.bar.weather.forecastProvider ?? "google";
+        const cityName = (root.locationMode === "custom" && root.city.trim().length > 0)
+            ? root.city.trim()
+            : ((root.data.city && root.data.city !== "--" && root.data.city !== "City" && root.data.city !== "GPS") ? String(root.data.city) : "");
+        const encodedCity = encodeURIComponent(cityName);
+
+        const templates = {
+            "google": encodedCity ? `https://www.google.com/search?q=weather+${encodedCity}` : "https://www.google.com/search?q=weather",
+            "wttr": `https://wttr.in/${encodedCity}`,
+            "accuweather": encodedCity ? `https://www.accuweather.com/en/search-locations?query=${encodedCity}` : "https://www.accuweather.com/",
+            "windy": (root.gpsActive && root.location.valid)
+                ? `https://www.windy.com/${root.location.lat}/${root.location.long}`
+                : (encodedCity ? `https://www.windy.com/?q=${encodedCity}` : "https://www.windy.com/")
+        };
+
+        let url = templates[provider];
+        if (provider === "custom" || !url) {
+            const custom = (Config.options.bar.weather.forecastUrl ?? "").trim();
+            if (custom.length === 0) {
+                url = templates["google"];
+            } else {
+                url = custom.replace(/\{city\}/g, encodedCity);
+            }
+        }
+        Qt.openUrlExternally(url);
+        const browsers = ["firefox", "zen", "librewolf", "floorp", "chromium", "google-chrome", "brave", "vivaldi", "opera", "microsoft-edge", "qutebrowser"];
+        const browserToplevel = ToplevelManager.toplevels.values.find(t => {
+            const appId = (t.appId ?? "").toLowerCase();
+            return browsers.some(b => appId.includes(b));
+        });
+        if (browserToplevel) {
+            browserToplevel.activate();
+        }
     }
 
     function formatCityName(cityName) {

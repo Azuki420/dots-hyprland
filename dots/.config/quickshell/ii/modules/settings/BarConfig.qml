@@ -525,6 +525,55 @@ ContentPage {
                 Config.options.bar.weather.city = text;
             }
         }
+
+        ContentSubsection {
+            title: Translation.tr("Forecast website")
+            ConfigSelectionArray {
+                Layout.fillWidth: false
+                currentValue: Config.options.bar.weather.forecastProvider
+                onSelected: newValue => {
+                    Config.options.bar.weather.forecastProvider = newValue;
+                }
+                options: [
+                    {
+                        displayName: "Google",
+                        icon: "search",
+                        value: "google"
+                    },
+                    {
+                        displayName: "wttr.in",
+                        icon: "terminal",
+                        value: "wttr"
+                    },
+                    {
+                        displayName: "AccuWeather",
+                        icon: "wb_sunny",
+                        value: "accuweather"
+                    },
+                    {
+                        displayName: "Windy",
+                        icon: "air",
+                        value: "windy"
+                    },
+                    {
+                        displayName: Translation.tr("Custom"),
+                        icon: "link",
+                        value: "custom"
+                    }
+                ]
+            }
+        }
+
+        MaterialTextArea {
+            visible: Config.options.bar.weather.forecastProvider === "custom"
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("Custom URL (use {city} for location)")
+            text: Config.options.bar.weather.forecastUrl
+            wrapMode: TextEdit.Wrap
+            onTextChanged: {
+                Config.options.bar.weather.forecastUrl = text;
+            }
+        }
     }
 
     ContentSection {

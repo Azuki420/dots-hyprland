@@ -279,6 +279,8 @@ Singleton {
                     property string locationMode: "auto" // "auto" | "custom"
                     property bool enableGPS: true // gps based location
                     property string city: "" // Used when locationMode is "custom"
+                    property string forecastProvider: "google" // "google" | "wttr" | "accuweather" | "windy" | "custom"
+                    property string forecastUrl: "https://www.google.com/search?q=weather+{city}" // Used when forecastProvider is "custom"
                     property bool useUSCS: false // Instead of metric (SI) units
                     property int fetchInterval: 10 // minutes
                 }

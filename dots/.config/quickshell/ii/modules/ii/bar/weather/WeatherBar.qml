@@ -15,10 +15,13 @@ MouseArea {
     implicitHeight: root.vertical ? (gridLayout.implicitHeight + 6) : Appearance.sizes.barHeight
 
     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    cursorShape: Qt.PointingHandCursor
     hoverEnabled: !Config.options.bar.tooltips.clickToShow
 
-    onPressed: {
-        if (mouse.button === Qt.RightButton) {
+    onPressed: (mouse) => {
+        if (mouse.button === Qt.LeftButton) {
+            Weather.openForecastInBrowser();
+        } else if (mouse.button === Qt.RightButton) {
             Weather.getData();
             Quickshell.execDetached(["notify-send", 
                 Translation.tr("Weather"), 
