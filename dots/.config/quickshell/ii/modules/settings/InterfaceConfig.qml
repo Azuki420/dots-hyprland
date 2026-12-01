@@ -966,4 +966,138 @@ ContentPage {
         }
     }
 
+    ContentSection {
+        icon: "ac_unit"
+        title: Translation.tr("Winter mode")
+
+        ConfigRow {
+            ConfigSwitch {
+                buttonIcon: "ac_unit"
+                text: Translation.tr("Enable falling snow")
+                checked: Config.options.winterMode.enable
+                onCheckedChanged: {
+                    Config.options.winterMode.enable = checked;
+                }
+            }
+            ConfigSwitch {
+                buttonIcon: "layers"
+                text: Translation.tr("Show above windows")
+                checked: Config.options.winterMode.aboveWindows
+                onCheckedChanged: {
+                    Config.options.winterMode.aboveWindows = checked;
+                }
+            }
+        }
+
+        ConfigRow {
+            uniform: true
+            ConfigSpinBox {
+                id: winterCountSpinBox
+                icon: "grain"
+                text: Translation.tr("Snowflake count")
+                value: Config.options.winterMode.count
+                from: 20
+                to: 300
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.winterMode.count = value;
+                }
+            }
+            ConfigSpinBox {
+                id: winterSpeedSpinBox
+                icon: "speed"
+                text: Translation.tr("Fall speed (%)")
+                value: Math.round(Config.options.winterMode.speed * 100)
+                from: 20
+                to: 300
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.winterMode.speed = value / 100;
+                }
+            }
+        }
+
+        ConfigRow {
+            uniform: true
+            ConfigSpinBox {
+                id: winterSizeSpinBox
+                icon: "zoom_in"
+                text: Translation.tr("Snowflake size (%)")
+                value: Math.round(Config.options.winterMode.size * 100)
+                from: 40
+                to: 250
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.winterMode.size = value / 100;
+                }
+            }
+            ConfigSpinBox {
+                id: winterWindSpinBox
+                icon: "air"
+                text: Translation.tr("Wind / sway (%)")
+                value: Math.round(Config.options.winterMode.wind * 100)
+                from: 0
+                to: 200
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.winterMode.wind = value / 100;
+                }
+            }
+        }
+
+        ConfigRow {
+            Layout.fillWidth: true
+
+            ConfigSpinBox {
+                id: winterOpacitySpinBox
+                icon: "opacity"
+                text: Translation.tr("Opacity (%)")
+                value: Math.round(Config.options.winterMode.opacity * 100)
+                from: 10
+                to: 100
+                stepSize: 5
+                onValueChanged: {
+                    Config.options.winterMode.opacity = value / 100;
+                }
+            }
+
+            RippleButton {
+                implicitHeight: winterResetRow.implicitHeight + 12
+                implicitWidth: winterResetRow.implicitWidth + 24
+                buttonRadius: Appearance.rounding.small
+                colBackground: Appearance.colors.colLayer1
+                colBackgroundHover: Appearance.colors.colLayer1Hover
+                onClicked: {
+                    Config.options.winterMode.aboveWindows = true;
+                    Config.options.winterMode.count = 120;
+                    Config.options.winterMode.speed = 1.0;
+                    Config.options.winterMode.size = 1.0;
+                    Config.options.winterMode.wind = 0.3;
+                    Config.options.winterMode.opacity = 0.85;
+                    winterCountSpinBox.value = 120;
+                    winterSpeedSpinBox.value = 100;
+                    winterSizeSpinBox.value = 100;
+                    winterWindSpinBox.value = 30;
+                    winterOpacitySpinBox.value = 85;
+                }
+
+                RowLayout {
+                    id: winterResetRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    MaterialSymbol {
+                        text: "restart_alt"
+                        iconSize: Appearance.font.pixelSize.normal
+                        color: Appearance.colors.colOnLayer1
+                    }
+                    StyledText {
+                        text: Translation.tr("Reset to default")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colOnLayer1
+                    }
+                }
+            }
+        }
+    }
+
 }

@@ -23,6 +23,7 @@ import qs.modules.ii.sidebar
 import qs.modules.ii.overlay
 import qs.modules.ii.verticalBar
 import qs.modules.ii.wallpaperSelector
+import qs.modules.ii.winterMode
 
 Scope {
     PanelLoader { component: AppDrawer {} }
@@ -46,4 +47,5 @@ Scope {
     PanelLoader { component: Sidebar {} }
     PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }
     PanelLoader { component: WallpaperSelector {} }
+    PanelLoader { extraCondition: Config.options.winterMode.enable; component: WinterMode {} }
 }

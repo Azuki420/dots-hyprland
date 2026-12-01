@@ -642,6 +642,16 @@ Singleton {
                     property bool force2CharDayOfWeek: true
                 }
             }
+
+            property JsonObject winterMode: JsonObject {
+                property bool enable: false
+                property bool aboveWindows: true
+                property int count: 120
+                property real speed: 1.0
+                property real size: 1.0
+                property real wind: 0.3
+                property real opacity: 0.85
+            }
         }
     }
 }
