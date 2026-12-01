@@ -217,7 +217,7 @@ ButtonMouseArea {
                 delegate: WorkspaceItem {
                     id: wsApp
                     property var biggestWindow: wsModel.biggestWindow[index]
-                    property var mainAppIconSource: Quickshell.iconPath(AppSearch.guessWindowIcon(biggestWindow?.class, biggestWindow?.title), "image-missing")
+                    property var mainAppIconSource: AppSearch.getWindowIconPath(biggestWindow?.class, biggestWindow?.title, biggestWindow?.pid ?? -1)
 
                     AppIcon {
                         id: appIcon

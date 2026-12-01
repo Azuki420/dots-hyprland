@@ -2,7 +2,9 @@ pragma Singleton
 
 import qs.modules.common
 import qs.modules.common.functions
+import QtQuick
 import Quickshell
+import Quickshell.Io
 
 /**
  * - Eases fuzzy searching for applications by name
@@ -93,6 +95,63 @@ Singleton {
 
     function getUndescoreToKebabAppName(str) {
         return str.toLowerCase().replace(/_/g, "-");
+    }
+
+    property var appImageIconCache: ({})
+    property var _probeQueue: []
+    property int _probingPid: -1
+
+    function probeAppImageIcon(pid) {
+        if (!pid || pid <= 0) return;
+        if (root.appImageIconCache[pid] !== undefined) return;
+        if (root._probingPid === pid || root._probeQueue.includes(pid)) return;
+        root._probeQueue.push(pid);
+        if (!appImageProbeProc.running) {
+            _startNextProbe();
+        }
+    }
+
+    function _startNextProbe() {
+        if (root._probeQueue.length === 0) {
+            root._probingPid = -1;
+            return;
+        }
+        const pid = root._probeQueue.shift();
+        root._probingPid = pid;
+        appImageProbeProc.command = [
+            "bash", "-c",
+            `appdir=$(tr '\\0' '\\n' < /proc/${pid}/environ 2>/dev/null | sed -n 's/^APPDIR=//p' | head -n 1); [ -n "$appdir" ] && [ -e "$appdir/.DirIcon" ] && readlink -f "$appdir/.DirIcon" || true`
+        ];
+        appImageProbeProc.running = true;
+    }
+
+    Process {
+        id: appImageProbeProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const pid = root._probingPid;
+                const resolved = text.trim();
+                const updated = Object.assign({}, root.appImageIconCache);
+                updated[pid] = resolved.length > 0 ? ("file://" + resolved) : "";
+                root.appImageIconCache = updated;
+                root._startNextProbe();
+            }
+        }
+    }
+
+    function getWindowIconPath(windowClass, windowTitle, pid) {
+        const guessed = guessWindowIcon(windowClass, windowTitle);
+        if (guessed !== "application-x-executable" && guessed !== "image-missing") {
+            return Quickshell.iconPath(guessed, "image-missing");
+        }
+        if (pid > 0) {
+            const cached = root.appImageIconCache[pid];
+            if (cached && cached.length > 0) return cached;
+            if (cached === undefined) {
+                Qt.callLater(() => root.probeAppImageIcon(pid));
+            }
+        }
+        return Quickshell.iconPath(guessed, "image-missing");
     }
 
     function guessWindowIcon(windowClass, windowTitle) {
