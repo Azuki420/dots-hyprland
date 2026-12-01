@@ -99,7 +99,7 @@ ContentPage {
                         randomWallProc.running = true;
                     }
                     StyledToolTip {
-                        text: Translation.tr("Random SFW Anime wallpaper from Konachan\nImage is saved to ~/Pictures/Wallpapers")
+                        text: Translation.tr("Random SFW Anime wallpaper from Konachan")
                     }
                 }
                 RippleButtonWithIcon {
@@ -114,7 +114,7 @@ ContentPage {
                         randomWallProc.running = true;
                     }
                     StyledToolTip {
-                        text: Translation.tr("Random osu! seasonal background\nImage is saved to ~/Pictures/Wallpapers")
+                        text: Translation.tr("Random osu! seasonal background")
                     }
                 }
                 RippleButtonWithIcon {

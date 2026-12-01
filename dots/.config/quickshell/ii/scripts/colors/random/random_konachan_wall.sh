@@ -27,17 +27,28 @@ CACHE_DIR="$XDG_CACHE_HOME/quickshell"
 STATE_DIR="$XDG_STATE_HOME/quickshell"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-mkdir -p "$PICTURES_DIR/Wallpapers"
-page=$((1 + RANDOM % 1000));
 illogicalImpulseConfigPath="$HOME/.config/illogical-impulse/config.json"
+customWallpapersDir=$(jq -r '.background.wallpapersPath // empty' "$illogicalImpulseConfigPath" 2>/dev/null)
+if [ -n "$customWallpapersDir" ]; then
+    wallpapersDir="${customWallpapersDir/#\~/$HOME}"
+else
+    wallpapersDir="$PICTURES_DIR/Wallpapers"
+fi
+mkdir -p "$wallpapersDir"
+page=$((1 + RANDOM % 1000));
 userAgent=$(jq -r '.networking.userAgent // empty' "$illogicalImpulseConfigPath" 2>/dev/null)
 response=$(curl -A "$userAgent" "https://konachan.net/post.json?tags=rating%3Asafe&limit=1&page=$page")
 link=$(echo "$response" | jq '.[0].file_url' -r);
-ext=$(echo "$link" | awk -F. '{print $NF}')
-downloadPath="$PICTURES_DIR/Wallpapers/random_wallpaper.$ext"
+ext=$(echo "$link" | awk -F. '{print $NF}' | cut -d'?' -f1)
+filename=$(python3 -c 'import sys, urllib.parse, os; print(os.path.basename(urllib.parse.unquote(urllib.parse.urlparse(sys.argv[1]).path)))' "$link" 2>/dev/null)
+if [ -z "$filename" ]; then
+    filename="random_wallpaper.$ext"
+fi
+downloadPath="$wallpapersDir/$filename"
 currentWallpaperPath=$(jq -r '.background.wallpaperPath' "$illogicalImpulseConfigPath")
 if [ "$downloadPath" == "$currentWallpaperPath" ]; then
-    downloadPath="$PICTURES_DIR/Wallpapers/random_wallpaper-1.$ext"
+    base="${filename%.*}"
+    downloadPath="$wallpapersDir/${base}-1.$ext"
 fi
 curl -A "$userAgent" "$link" -o "$downloadPath"
 "$SCRIPT_DIR/../switchwall.sh" --image "$downloadPath"
