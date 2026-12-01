@@ -95,6 +95,26 @@ Singleton {
         return str.toLowerCase().replace(/_/g, "-");
     }
 
+    function guessWindowIcon(windowClass, windowTitle) {
+        const isFallback = icon => !icon || icon === "image-missing" || icon === "application-x-executable";
+        const genericClasses = ["python3", "python", "python2", "node", "nodejs", "electron", "java", "ruby", "bash", "sh", "zsh"];
+        const isGenericClass = windowClass && genericClasses.includes(windowClass.toLowerCase());
+
+        if (isGenericClass && windowTitle && windowTitle.length > 0) {
+            const titleIcon = guessIcon(windowTitle);
+            if (!isFallback(titleIcon)) return titleIcon;
+        }
+
+        const classIcon = guessIcon(windowClass);
+        if (!isFallback(classIcon)) return classIcon;
+
+        if (windowTitle && windowTitle.length > 0) {
+            const titleIcon = guessIcon(windowTitle);
+            if (!isFallback(titleIcon)) return titleIcon;
+        }
+        return classIcon;
+    }
+
     function guessIcon(str) {
         if (!str || str.length == 0) return "image-missing";
 
