@@ -19,7 +19,16 @@ Singleton {
     property string generateThumbnailsMagickScriptPath: `${FileUtils.trimFileProtocol(Directories.scriptPath)}/thumbnails/generate-thumbnails-magick.sh`
     property alias directory: folderModel.folder
     readonly property string effectiveDirectory: FileUtils.trimFileProtocol(folderModel.folder.toString())
-    property url defaultFolder: Qt.resolvedUrl(`${Directories.pictures}/Wallpapers`)
+    property url defaultFolder: {
+        const raw = (Config.options?.background.wallpapersPath ?? "").trim();
+        if (raw.length === 0) return Qt.resolvedUrl(`${Directories.pictures}/Wallpapers`);
+        const home = FileUtils.trimFileProtocol(`${Directories.home}`);
+        const expanded = raw.startsWith("~/") ? `${home}/${raw.slice(2)}` : raw;
+        return Qt.resolvedUrl(expanded);
+    }
+    onDefaultFolderChanged: {
+        root.directory = Qt.resolvedUrl(root.defaultFolder);
+    }
     property alias folderModel: folderModel // Expose for direct binding when needed
     property string searchQuery: ""
     readonly property list<string> extensions: [ // TODO: add videos

@@ -197,7 +197,7 @@ MouseArea {
                             {
                                 icon: "wallpaper",
                                 name: "Wallpapers",
-                                path: `${Directories.pictures}/Wallpapers`
+                                path: FileUtils.trimFileProtocol(Wallpapers.defaultFolder)
                             },
                             ...(Config.options.policies.weeb === 1 ? [
                                     {

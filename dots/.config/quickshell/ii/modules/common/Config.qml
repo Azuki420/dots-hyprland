@@ -162,6 +162,7 @@ Singleton {
             }
 
             property JsonObject background: JsonObject {
+                property string wallpapersPath: "" // Empty = ~/Pictures/Wallpapers
                 property JsonObject widgets: JsonObject {
                     property JsonObject clock: JsonObject {
                         property bool enable: true

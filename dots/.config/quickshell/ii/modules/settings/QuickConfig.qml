@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import Quickshell
@@ -165,6 +166,101 @@ ContentPage {
                     SmallLightDarkPreferenceButton {
                         Layout.fillHeight: true
                         dark: true
+                    }
+                }
+            }
+        }
+
+        ContentSubsection {
+            title: Translation.tr("Wallpapers folder")
+
+            FolderDialog {
+                id: wallpapersFolderDialog
+                currentFolder: Wallpapers.defaultFolder
+                onAccepted: {
+                    const selected = FileUtils.trimFileProtocol(`${selectedFolder}`);
+                    Config.options.background.wallpapersPath = selected;
+                    wallpapersPathInput.text = selected;
+                }
+            }
+
+            Timer {
+                id: wallpapersPathDebounce
+                interval: 600
+                repeat: false
+                onTriggered: {
+                    Config.options.background.wallpapersPath = wallpapersPathInput.text.trim();
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                MaterialTextArea {
+                    id: wallpapersPathInput
+                    Layout.fillWidth: true
+                    placeholderText: text.length > 0 ? "" : "~/Pictures/Wallpapers"
+                    wrapMode: TextEdit.Wrap
+                    Component.onCompleted: text = Config.options.background.wallpapersPath ?? ""
+                    onTextChanged: {
+                        if (text.trim() !== (Config.options.background.wallpapersPath ?? "")) {
+                            wallpapersPathDebounce.restart();
+                        }
+                    }
+                    Keys.onReturnPressed: event => {
+                        wallpapersPathDebounce.stop();
+                        Config.options.background.wallpapersPath = text.trim();
+                        event.accepted = true;
+                    }
+                }
+
+                RippleButton {
+                    implicitHeight: 38
+                    implicitWidth: browseWallpapersRow.implicitWidth + 20
+                    buttonRadius: Appearance.rounding.small
+                    colBackground: Appearance.colors.colLayer1
+                    colBackgroundHover: Appearance.colors.colLayer1Hover
+                    onClicked: wallpapersFolderDialog.open()
+
+                    RowLayout {
+                        id: browseWallpapersRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        MaterialSymbol {
+                            text: "folder_open"
+                            iconSize: Appearance.font.pixelSize.normal
+                            color: Appearance.colors.colOnLayer1
+                        }
+                        StyledText {
+                            text: Translation.tr("Browse")
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: Appearance.colors.colOnLayer1
+                        }
+                    }
+                }
+
+                RippleButton {
+                    enabled: (Config.options.background.wallpapersPath ?? "").length > 0
+                    opacity: enabled ? 1.0 : 0.5
+                    implicitHeight: 38
+                    implicitWidth: 38
+                    buttonRadius: Appearance.rounding.small
+                    colBackground: Appearance.colors.colLayer1
+                    colBackgroundHover: Appearance.colors.colLayer1Hover
+                    onClicked: {
+                        wallpapersPathDebounce.stop();
+                        Config.options.background.wallpapersPath = "";
+                        wallpapersPathInput.text = "";
+                    }
+                    StyledToolTip {
+                        text: Translation.tr("Reset to default")
+                    }
+                    MaterialSymbol {
+                        anchors.centerIn: parent
+                        text: "restart_alt"
+                        iconSize: Appearance.font.pixelSize.normal
+                        color: Appearance.colors.colOnLayer1
                     }
                 }
             }
