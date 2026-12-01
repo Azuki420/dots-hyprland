@@ -18,6 +18,7 @@ Scope {
     PanelWindow {
         id: panelWindow
         property string searchingText: ""
+        property bool showExtraWorkspaces: false
         readonly property HyprlandMonitor monitor: Hyprland.monitorFor(panelWindow.screen)
         property bool monitorIsFocused: (Hyprland.focusedMonitor?.id == monitor?.id)
         visible: GlobalStates.overviewOpen
@@ -44,6 +45,7 @@ Scope {
                 if (!GlobalStates.overviewOpen) {
                     searchWidget.disableExpandAnimation();
                     overviewScope.dontAutoCancelSearch = false;
+                    panelWindow.showExtraWorkspaces = false;
                     GlobalFocusGrab.dismiss();
                 } else {
                     if (!overviewScope.dontAutoCancelSearch) {
@@ -80,6 +82,9 @@ Scope {
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Escape) {
                     GlobalStates.overviewOpen = false;
+                } else if (event.key === Qt.Key_Alt && !event.isAutoRepeat) {
+                    panelWindow.showExtraWorkspaces = !panelWindow.showExtraWorkspaces;
+                    event.accepted = true;
                 }
             }
 
@@ -98,6 +103,7 @@ Scope {
                 visible: (panelWindow.searchingText == "")
                 sourceComponent: OverviewWidget {
                     screen: panelWindow.screen
+                    showExtraWorkspaces: panelWindow.showExtraWorkspaces
                 }
             }
         }

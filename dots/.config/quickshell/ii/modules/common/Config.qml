@@ -443,6 +443,7 @@ Singleton {
                 property bool orderRightLeft: false
                 property bool orderBottomUp: false
                 property bool centerIcons: true
+                property bool showAdditionalWorkspaces: false
             }
 
             property JsonObject regionSelector: JsonObject {

@@ -757,6 +757,14 @@ ContentPage {
                 Config.options.overview.centerIcons = checked;
             }
         }
+        ConfigSwitch {
+            buttonIcon: "view_agenda"
+            text: Translation.tr("Show additional workspaces (11-20) beneath default")
+            checked: Config.options.overview.showAdditionalWorkspaces
+            onCheckedChanged: {
+                Config.options.overview.showAdditionalWorkspaces = checked;
+            }
+        }
         ConfigSpinBox {
             icon: "loupe"
             text: Translation.tr("Scale (%)")
