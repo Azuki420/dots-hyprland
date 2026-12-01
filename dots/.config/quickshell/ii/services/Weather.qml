@@ -48,17 +48,30 @@ Singleton {
         lon: 0
     })
 
+    readonly property string timeFormat: Config.options?.time.format ?? "hh:mm"
+    onTimeFormatChanged: {
+        if (root.data?.sunriseRaw !== undefined) {
+            const updated = Object.assign({}, root.data);
+            updated.sunrise = root.formatTime(updated.sunriseRaw);
+            updated.sunset = root.formatTime(updated.sunsetRaw);
+            root.data = updated;
+        }
+    }
+
     readonly property bool isNight: {
-        const parseAmPm = (str) => {
+        const parseTimeMinutes = (str) => {
             if (!str || typeof str !== "string") return -1;
-            const m = str.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+            const m = str.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
             if (!m) return -1;
-            let h = parseInt(m[1], 10) % 12;
-            if (m[3].toUpperCase() === "PM") h += 12;
+            let h = parseInt(m[1], 10);
+            if (m[3]) {
+                h = h % 12;
+                if (m[3].toUpperCase() === "PM") h += 12;
+            }
             return h * 60 + parseInt(m[2], 10);
         };
-        const sunriseMin = parseAmPm(root.data?.sunrise);
-        const sunsetMin = parseAmPm(root.data?.sunset);
+        const sunriseMin = parseTimeMinutes(root.data?.sunrise);
+        const sunsetMin = parseTimeMinutes(root.data?.sunset);
         const timeStr = String(DateTime.time ?? "");
         const nowMatch = timeStr.match(/(\d{1,2}):(\d{2})/);
         let nowMin = -1;
@@ -135,15 +148,18 @@ Singleton {
         return dirs[Math.round(((deg ?? 0) % 360) / 22.5) % 16];
     }
 
-    function formatIsoTime(iso) {
-        if (!iso || !iso.includes("T")) return "--";
-        const timePart = iso.split("T")[1];
-        const parts = timePart.split(":");
-        let h = parseInt(parts[0], 10);
-        const m = parts[1];
-        const ampm = h >= 12 ? "PM" : "AM";
-        h = h % 12 || 12;
-        return `${String(h).padStart(2, "0")}:${m} ${ampm}`;
+    function formatTime(str) {
+        if (!str || typeof str !== "string") return "--";
+        const timePart = str.includes("T") ? str.split("T")[1] : str;
+        const m = timePart.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+        if (!m) return "--";
+        let h = parseInt(m[1], 10);
+        const min = parseInt(m[2], 10);
+        if (m[3]) {
+            h = h % 12;
+            if (m[3].toUpperCase() === "PM") h += 12;
+        }
+        return Qt.locale().toString(new Date(2000, 0, 1, h, min), root.timeFormat);
     }
 
     function refineOpenMeteoData(d, cityName) {
@@ -165,8 +181,10 @@ Singleton {
         let result = {};
         result.uv = uvVal;
         result.humidity = Math.round(cur.relative_humidity_2m ?? 0) + "%";
-        result.sunrise = formatIsoTime(daily.sunrise?.[0]);
-        result.sunset = formatIsoTime(daily.sunset?.[0]);
+        result.sunriseRaw = daily.sunrise?.[0] ?? "";
+        result.sunsetRaw = daily.sunset?.[0] ?? "";
+        result.sunrise = formatTime(result.sunriseRaw);
+        result.sunset = formatTime(result.sunsetRaw);
         result.windDir = degToCompass(cur.wind_direction_10m);
         result.wCode = wmoToWwoCode(cur.weather_code);
         result.city = cityName || "City";
@@ -194,8 +212,10 @@ Singleton {
         let temp = {};
         temp.uv = data?.current?.uvIndex || 0;
         temp.humidity = (data?.current?.humidity || 0) + "%";
-        temp.sunrise = data?.astronomy?.sunrise || "0.0";
-        temp.sunset = data?.astronomy?.sunset || "0.0";
+        temp.sunriseRaw = data?.astronomy?.sunrise || "";
+        temp.sunsetRaw = data?.astronomy?.sunset || "";
+        temp.sunrise = formatTime(temp.sunriseRaw);
+        temp.sunset = formatTime(temp.sunsetRaw);
         temp.windDir = data?.current?.winddir16Point || "N";
         temp.wCode = data?.current?.weatherCode || "113";
         temp.city = data?.location?.areaName[0]?.value || "City";
