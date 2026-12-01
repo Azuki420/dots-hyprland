@@ -53,6 +53,7 @@ Item { // Bar content region
     }
 
     function isElementVisible(elementId) {
+        if ((Config.options?.bar.layout.disabled ?? []).includes(elementId)) return false;
         switch (elementId) {
             case "appDrawer":
             case "resources":

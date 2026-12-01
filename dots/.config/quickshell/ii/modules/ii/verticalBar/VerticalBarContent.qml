@@ -53,6 +53,7 @@ Item { // Bar content region
     }
 
     function isElementVisible(elementId) {
+        if ((Config.options?.bar.layout.disabled ?? []).includes(elementId)) return false;
         if (elementId === "battery") return Battery.available;
         if (elementId === "weather") return Config.options.bar.weather.enable;
         return elementId === "appDrawer"

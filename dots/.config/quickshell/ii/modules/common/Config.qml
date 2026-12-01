@@ -247,6 +247,7 @@ Singleton {
                     property list<string> start: ["appDrawer", "activeWindow", "weather"]
                     property list<string> center: ["resources", "media", "workspaces", "clock", "utilButtons", "battery"]
                     property list<string> end: ["tray", "indicators"]
+                    property list<string> disabled: []
                 }
                 property JsonObject resources: JsonObject {
                     property bool alwaysShowSwap: true

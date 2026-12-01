@@ -247,10 +247,32 @@ ContentPage {
             }
         }
 
+        function isElementEnabled(elementId) {
+            if (elementId === "weather") return Config.options.bar.weather.enable;
+            return !(Config.options.bar.layout.disabled ?? []).includes(elementId);
+        }
+
+        function setElementEnabled(elementId, enabled) {
+            if (elementId === "weather") {
+                Config.options.bar.weather.enable = enabled;
+                return;
+            }
+            const disabled = Array.from(Config.options.bar.layout.disabled ?? []);
+            const idx = disabled.indexOf(elementId);
+            if (enabled && idx !== -1) {
+                disabled.splice(idx, 1);
+                Config.options.bar.layout.disabled = disabled;
+            } else if (!enabled && idx === -1) {
+                disabled.push(elementId);
+                Config.options.bar.layout.disabled = disabled;
+            }
+        }
+
         function resetOrder() {
             Config.options.bar.layout.start = ["appDrawer", "activeWindow", "weather"];
             Config.options.bar.layout.center = ["resources", "media", "workspaces", "clock", "utilButtons", "battery"];
             Config.options.bar.layout.end = ["tray", "indicators"];
+            Config.options.bar.layout.disabled = [];
         }
 
         component OrderSectionList: ContentSubsection {
@@ -264,6 +286,7 @@ ContentPage {
                     required property string modelData
                     required property int index
                     readonly property var meta: elementOrderSection.elementMeta[modelData] ?? { name: modelData, icon: "widgets", horizontalOnly: false }
+                    readonly property bool itemEnabled: elementOrderSection.isElementEnabled(modelData)
 
                     Layout.fillWidth: true
                     implicitHeight: rowLayout.implicitHeight + 10
@@ -285,12 +308,14 @@ ContentPage {
                             text: meta.icon
                             iconSize: Appearance.font.pixelSize.large
                             color: Appearance.colors.colOnLayer1
+                            opacity: itemEnabled ? 1.0 : 0.45
                         }
 
                         StyledText {
                             text: meta.name
                             font.pixelSize: Appearance.font.pixelSize.normal
                             color: Appearance.colors.colOnLayer1
+                            opacity: itemEnabled ? 1.0 : 0.45
                             Layout.fillWidth: true
                         }
 
@@ -299,6 +324,12 @@ ContentPage {
                             text: Translation.tr("Horizontal only")
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             color: Appearance.colors.colSubtext
+                        }
+
+                        StyledSwitch {
+                            scale: 0.75
+                            checked: itemEnabled
+                            onClicked: elementOrderSection.setElementEnabled(modelData, checked)
                         }
 
                         RippleButton {
