@@ -24,6 +24,7 @@ import qs.modules.ii.overlay
 import qs.modules.ii.verticalBar
 import qs.modules.ii.wallpaperSelector
 import qs.modules.ii.winterMode
+import qs.modules.ii.rainMode
 
 Scope {
     PanelLoader { component: AppDrawer {} }
@@ -48,4 +49,5 @@ Scope {
     PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }
     PanelLoader { component: WallpaperSelector {} }
     PanelLoader { extraCondition: Config.options.winterMode.enable; component: WinterMode {} }
+    PanelLoader { extraCondition: Config.options.rainMode.enable; component: RainMode {} }
 }

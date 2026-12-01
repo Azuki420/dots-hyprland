@@ -652,6 +652,19 @@ Singleton {
                 property real wind: 0.3
                 property real opacity: 0.85
             }
+
+            property JsonObject rainMode: JsonObject {
+                property bool enable: false
+                property bool thunderstorm: false
+                property bool aboveWindows: true
+                property int count: 160
+                property real speed: 1.0
+                property real size: 1.0
+                property real wind: 0.25
+                property real opacity: 0.65
+                property int lightningFrequency: 8
+                property real darkenBackground: 0.25
+            }
         }
     }
 }

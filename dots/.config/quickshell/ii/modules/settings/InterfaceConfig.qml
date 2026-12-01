@@ -970,6 +970,43 @@ ContentPage {
         icon: "ac_unit"
         title: Translation.tr("Winter mode")
 
+        headerRight: RippleButton {
+            implicitHeight: winterResetRow.implicitHeight + 10
+            implicitWidth: winterResetRow.implicitWidth + 20
+            buttonRadius: Appearance.rounding.small
+            colBackground: Appearance.colors.colLayer1
+            colBackgroundHover: Appearance.colors.colLayer1Hover
+            onClicked: {
+                Config.options.winterMode.aboveWindows = true;
+                Config.options.winterMode.count = 120;
+                Config.options.winterMode.speed = 1.0;
+                Config.options.winterMode.size = 1.0;
+                Config.options.winterMode.wind = 0.3;
+                Config.options.winterMode.opacity = 0.85;
+                winterCountSpinBox.value = 120;
+                winterSpeedSpinBox.value = 100;
+                winterSizeSpinBox.value = 100;
+                winterWindSpinBox.value = 30;
+                winterOpacitySpinBox.value = 85;
+            }
+
+            RowLayout {
+                id: winterResetRow
+                anchors.centerIn: parent
+                spacing: 6
+                MaterialSymbol {
+                    text: "restart_alt"
+                    iconSize: Appearance.font.pixelSize.normal
+                    color: Appearance.colors.colOnLayer1
+                }
+                StyledText {
+                    text: Translation.tr("Reset to default")
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colOnLayer1
+                }
+            }
+        }
+
         ConfigRow {
             ConfigSwitch {
                 buttonIcon: "ac_unit"
@@ -1045,57 +1082,190 @@ ContentPage {
             }
         }
 
-        ConfigRow {
-            Layout.fillWidth: true
+        ConfigSpinBox {
+            id: winterOpacitySpinBox
+            icon: "opacity"
+            text: Translation.tr("Opacity (%)")
+            value: Math.round(Config.options.winterMode.opacity * 100)
+            from: 10
+            to: 100
+            stepSize: 5
+            onValueChanged: {
+                Config.options.winterMode.opacity = value / 100;
+            }
+        }
+    }
 
-            ConfigSpinBox {
-                id: winterOpacitySpinBox
-                icon: "opacity"
-                text: Translation.tr("Opacity (%)")
-                value: Math.round(Config.options.winterMode.opacity * 100)
-                from: 10
-                to: 100
-                stepSize: 5
-                onValueChanged: {
-                    Config.options.winterMode.opacity = value / 100;
-                }
+    ContentSection {
+        icon: "rainy"
+        title: Translation.tr("Rain / thunderstorm mode")
+
+        headerRight: RippleButton {
+            implicitHeight: rainResetRow.implicitHeight + 10
+            implicitWidth: rainResetRow.implicitWidth + 20
+            buttonRadius: Appearance.rounding.small
+            colBackground: Appearance.colors.colLayer1
+            colBackgroundHover: Appearance.colors.colLayer1Hover
+            onClicked: {
+                Config.options.rainMode.thunderstorm = false;
+                Config.options.rainMode.aboveWindows = true;
+                Config.options.rainMode.count = 160;
+                Config.options.rainMode.speed = 1.0;
+                Config.options.rainMode.size = 1.0;
+                Config.options.rainMode.wind = 0.25;
+                Config.options.rainMode.opacity = 0.65;
+                Config.options.rainMode.lightningFrequency = 8;
+                Config.options.rainMode.darkenBackground = 0.25;
+                rainCountSpinBox.value = 160;
+                rainSpeedSpinBox.value = 100;
+                rainSizeSpinBox.value = 100;
+                rainWindSpinBox.value = 25;
+                rainOpacitySpinBox.value = 65;
+                rainDarkenSpinBox.value = 25;
+                rainLightningSpinBox.value = 8;
             }
 
-            RippleButton {
-                implicitHeight: winterResetRow.implicitHeight + 12
-                implicitWidth: winterResetRow.implicitWidth + 24
-                buttonRadius: Appearance.rounding.small
-                colBackground: Appearance.colors.colLayer1
-                colBackgroundHover: Appearance.colors.colLayer1Hover
-                onClicked: {
-                    Config.options.winterMode.aboveWindows = true;
-                    Config.options.winterMode.count = 120;
-                    Config.options.winterMode.speed = 1.0;
-                    Config.options.winterMode.size = 1.0;
-                    Config.options.winterMode.wind = 0.3;
-                    Config.options.winterMode.opacity = 0.85;
-                    winterCountSpinBox.value = 120;
-                    winterSpeedSpinBox.value = 100;
-                    winterSizeSpinBox.value = 100;
-                    winterWindSpinBox.value = 30;
-                    winterOpacitySpinBox.value = 85;
+            RowLayout {
+                id: rainResetRow
+                anchors.centerIn: parent
+                spacing: 6
+                MaterialSymbol {
+                    text: "restart_alt"
+                    iconSize: Appearance.font.pixelSize.normal
+                    color: Appearance.colors.colOnLayer1
                 }
+                StyledText {
+                    text: Translation.tr("Reset to default")
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colOnLayer1
+                }
+            }
+        }
 
-                RowLayout {
-                    id: winterResetRow
-                    anchors.centerIn: parent
-                    spacing: 6
-                    MaterialSymbol {
-                        text: "restart_alt"
-                        iconSize: Appearance.font.pixelSize.normal
-                        color: Appearance.colors.colOnLayer1
-                    }
-                    StyledText {
-                        text: Translation.tr("Reset to default")
-                        font.pixelSize: Appearance.font.pixelSize.small
-                        color: Appearance.colors.colOnLayer1
-                    }
+        ConfigRow {
+            uniform: true
+            ConfigSwitch {
+                buttonIcon: "rainy"
+                text: Translation.tr("Enable rain")
+                checked: Config.options.rainMode.enable
+                onCheckedChanged: {
+                    Config.options.rainMode.enable = checked;
                 }
+            }
+            ConfigSwitch {
+                buttonIcon: "layers"
+                text: Translation.tr("Show above windows")
+                checked: Config.options.rainMode.aboveWindows
+                onCheckedChanged: {
+                    Config.options.rainMode.aboveWindows = checked;
+                }
+            }
+        }
+
+        ConfigRow {
+            uniform: true
+            ConfigSwitch {
+                buttonIcon: "thunderstorm"
+                text: Translation.tr("Thunderstorm (lightning)")
+                checked: Config.options.rainMode.thunderstorm
+                onCheckedChanged: {
+                    Config.options.rainMode.thunderstorm = checked;
+                }
+            }
+            ConfigSpinBox {
+                id: rainLightningSpinBox
+                enabled: Config.options.rainMode.thunderstorm
+                icon: "bolt"
+                text: Translation.tr("Lightning interval (s)")
+                value: Config.options.rainMode.lightningFrequency
+                from: 2
+                to: 30
+                stepSize: 1
+                onValueChanged: {
+                    Config.options.rainMode.lightningFrequency = value;
+                }
+            }
+        }
+
+        ConfigRow {
+            uniform: true
+            ConfigSpinBox {
+                id: rainCountSpinBox
+                icon: "grain"
+                text: Translation.tr("Raindrop count")
+                value: Config.options.rainMode.count
+                from: 20
+                to: 400
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.rainMode.count = value;
+                }
+            }
+            ConfigSpinBox {
+                id: rainSpeedSpinBox
+                icon: "speed"
+                text: Translation.tr("Fall speed (%)")
+                value: Math.round(Config.options.rainMode.speed * 100)
+                from: 20
+                to: 300
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.rainMode.speed = value / 100;
+                }
+            }
+        }
+
+        ConfigRow {
+            uniform: true
+            ConfigSpinBox {
+                id: rainSizeSpinBox
+                icon: "zoom_in"
+                text: Translation.tr("Raindrop size (%)")
+                value: Math.round(Config.options.rainMode.size * 100)
+                from: 40
+                to: 250
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.rainMode.size = value / 100;
+                }
+            }
+            ConfigSpinBox {
+                id: rainWindSpinBox
+                icon: "air"
+                text: Translation.tr("Wind / slant (%)")
+                value: Math.round(Config.options.rainMode.wind * 100)
+                from: 0
+                to: 200
+                stepSize: 10
+                onValueChanged: {
+                    Config.options.rainMode.wind = value / 100;
+                }
+            }
+        }
+
+        ConfigSpinBox {
+            id: rainOpacitySpinBox
+            icon: "opacity"
+            text: Translation.tr("Opacity (%)")
+            value: Math.round(Config.options.rainMode.opacity * 100)
+            from: 10
+            to: 100
+            stepSize: 5
+            onValueChanged: {
+                Config.options.rainMode.opacity = value / 100;
+            }
+        }
+
+        ConfigSpinBox {
+            id: rainDarkenSpinBox
+            icon: "brightness_low"
+            text: Translation.tr("Darken background (%)")
+            value: Math.round(Config.options.rainMode.darkenBackground * 100)
+            from: 0
+            to: 80
+            stepSize: 5
+            onValueChanged: {
+                Config.options.rainMode.darkenBackground = value / 100;
             }
         }
     }

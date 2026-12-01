@@ -8,12 +8,14 @@ ColumnLayout {
     id: root
     property string title
     property string icon: ""
+    property alias headerRight: headerRightSlot.data
     default property alias contentData: sectionContent.data
 
     Layout.fillWidth: true
     spacing: 6
 
     RowLayout {
+        Layout.fillWidth: true
         spacing: 6
         OptionalMaterialSymbol {
             icon: root.icon
@@ -24,6 +26,11 @@ ColumnLayout {
             font.pixelSize: Appearance.font.pixelSize.larger
             font.weight: Font.Medium
             color: Appearance.colors.colOnSecondaryContainer
+            Layout.fillWidth: true
+        }
+        RowLayout {
+            id: headerRightSlot
+            spacing: 6
         }
     }
 

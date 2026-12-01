@@ -224,6 +224,16 @@ Variants {
                 }
             }
 
+            Rectangle {
+                anchors.fill: parent
+                color: "black"
+                opacity: (Config.options?.rainMode.enable ?? false) ? (Config.options?.rainMode.darkenBackground ?? 0.25) : 0
+                visible: opacity > 0
+                Behavior on opacity {
+                    animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+                }
+            }
+
             WidgetCanvas {
                 id: widgetCanvas
                 width: parent.width
