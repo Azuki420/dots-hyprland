@@ -470,12 +470,12 @@ Item {
 
                         onWheel: (wheel) => {
                             if (wheel.angleDelta.y !== 0) {
-                                if (!windowData?.floating) {
-                                    const coords = getScreenCoords(wheel.x, wheel.y)
+                                if (!windowData?.floating && root.getTiledCountInWorkspace(windowData?.workspace?.id) >= 2) {
                                     const delta = wheel.angleDelta.y > 0 ? "+0.05" : "-0.05"
+                                    Hyprland.dispatch("hl.config({cursor = {no_warps = true}})")
                                     Hyprland.dispatch(`hl.dsp.focus({ window = "address:${windowData?.address}" })`)
                                     Hyprland.dispatch(`hl.dsp.layout("splitratio ${delta}")`)
-                                    Hyprland.dispatch(`hl.dsp.cursor.move({ x = ${coords.x}, y = ${coords.y} })`)
+                                    Hyprland.dispatch("hl.config({cursor = {no_warps = false}})")
                                     HyprlandData.updateAll()
                                     updateWindowPosition.restart()
                                     wheel.accepted = true
