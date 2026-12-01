@@ -759,7 +759,10 @@ ContentPage {
         }
         ConfigSwitch {
             buttonIcon: "view_agenda"
-            text: Translation.tr("Show additional workspaces (11-20) beneath default")
+            text: {
+                const perGroup = Math.round(Config.options.overview.rows * Config.options.overview.columns);
+                return Translation.tr("Show additional workspaces (%1-%2) beneath default").arg(perGroup + 1).arg(perGroup * 2);
+            }
             checked: Config.options.overview.showAdditionalWorkspaces
             onCheckedChanged: {
                 Config.options.overview.showAdditionalWorkspaces = checked;
