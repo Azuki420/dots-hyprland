@@ -36,6 +36,9 @@ Singleton {
 
 	property var activeTrack;
 
+	readonly property bool hasActivePlasmaIntegration: Mpris.players.values.some(
+		p => p.dbusName?.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')
+	)
 	function isRealPlayer(player) {
 		if (!player) return false;
 		if (!Config.options.media.filterDuplicatePlayers) {
@@ -47,13 +50,31 @@ Singleton {
 		// Non-instance mpd bus
 		if (dbus.endsWith('.mpd') && !dbus.endsWith('MediaPlayer2.mpd')) return false;
 
-		// Hide any native browser/player bus that duplicates an active plasma-browser-integration bus
+		// Remove native browser buses when plasma-browser-integration is active
+		const browserPrefixes = [
+			'org.mpris.MediaPlayer2.firefox',
+			'org.mpris.MediaPlayer2.chromium',
+			'org.mpris.MediaPlayer2.chrome',
+			'org.mpris.MediaPlayer2.brave',
+			'org.mpris.MediaPlayer2.vivaldi',
+			'org.mpris.MediaPlayer2.microsoft-edge',
+			'org.mpris.MediaPlayer2.opera',
+			'org.mpris.MediaPlayer2.librewolf',
+			'org.mpris.MediaPlayer2.zen',
+			'org.mpris.MediaPlayer2.floorp',
+			'org.mpris.MediaPlayer2.waterfox'
+		];
+		if (hasActivePlasmaIntegration && browserPrefixes.some(prefix => dbus.startsWith(prefix))) {
+			return false;
+		}
+
+		// Also hide any other non-plasma player that shares the exact same trackTitle or length with a plasma-browser-integration bus
 		if (!dbus.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')) {
 			const isDuplicateOfPlasma = Mpris.players.values.some(p => {
 				if (p === player || !p.dbusName?.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')) return false;
 				const titleMatch = p.trackTitle && player.trackTitle && (p.trackTitle.includes(player.trackTitle) || player.trackTitle.includes(p.trackTitle));
-				const timingMatch = p.length > 0 && player.length > 0 && Math.abs(p.position - player.position) <= 2 && Math.abs(p.length - player.length) <= 2;
-				return titleMatch || timingMatch;
+				const lengthMatch = p.length > 0 && player.length > 0 && Math.abs(p.length - player.length) <= 2;
+				return titleMatch || lengthMatch;
 			});
 			if (isDuplicateOfPlasma) return false;
 		}

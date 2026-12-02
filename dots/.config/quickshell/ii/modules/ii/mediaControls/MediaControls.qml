@@ -17,7 +17,22 @@ Scope {
     property bool visible: false
     readonly property MprisPlayer activePlayer: MprisController.activePlayer
     readonly property var realPlayers: MprisController.players
-    readonly property var meaningfulPlayers: sortPlayers(filterDuplicatePlayers(realPlayers))
+    property var meaningfulPlayers: []
+
+    function refreshMeaningfulPlayers() {
+        meaningfulPlayers = sortPlayers(filterDuplicatePlayers(realPlayers));
+    }
+
+    onRealPlayersChanged: refreshMeaningfulPlayers()
+    Component.onCompleted: refreshMeaningfulPlayers()
+    Connections {
+        target: GlobalStates
+        function onMediaControlsOpenChanged() {
+            if (GlobalStates.mediaControlsOpen) {
+                root.refreshMeaningfulPlayers();
+            }
+        }
+    }
     readonly property real osdWidth: Appearance.sizes.osdWidth
     readonly property real widgetWidth: Appearance.sizes.mediaControlsWidth
     readonly property real widgetHeight: Appearance.sizes.mediaControlsHeight
