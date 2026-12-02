@@ -41,8 +41,19 @@ MouseArea {
         anchors.rightMargin: 4
 
         Resource {
+            id: cpuResource
+            iconName: "planner_review"
+            percentage: ResourceUsage.cpuUsage
+            shown: Config.options.bar.resources.alwaysShowCpu || 
+                !(MprisController.activePlayer?.trackTitle?.length > 0) ||
+                root.alwaysShowAllResources
+            warningThreshold: Config.options.bar.resources.cpuWarningThreshold
+        }
+
+        Resource {
             iconName: "memory"
             percentage: ResourceUsage.memoryUsedPercentage
+            Layout.leftMargin: cpuResource.shown ? 6 : 0
             warningThreshold: Config.options.bar.resources.memoryWarningThreshold
         }
 
@@ -54,16 +65,6 @@ MouseArea {
                 root.alwaysShowAllResources
             Layout.leftMargin: shown ? 6 : 0
             warningThreshold: Config.options.bar.resources.swapWarningThreshold
-        }
-
-        Resource {
-            iconName: "planner_review"
-            percentage: ResourceUsage.cpuUsage
-            shown: Config.options.bar.resources.alwaysShowCpu || 
-                !(MprisController.activePlayer?.trackTitle?.length > 0) ||
-                root.alwaysShowAllResources
-            Layout.leftMargin: shown ? 6 : 0
-            warningThreshold: Config.options.bar.resources.cpuWarningThreshold
         }
 
     }

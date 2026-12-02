@@ -12,9 +12,33 @@ StyledPopup {
         return (kb / (1024 * 1024)).toFixed(1) + " GB";
     }
 
+    function formatSpeed(bytesPerSec) {
+        if (bytesPerSec < 1024) return `${Math.round(bytesPerSec)} B/s`;
+        if (bytesPerSec < 1024 * 1024) return `${(bytesPerSec / 1024).toFixed(1)} KB/s`;
+        return `${(bytesPerSec / (1024 * 1024)).toFixed(1)} MB/s`;
+    }
+
     Row {
         anchors.centerIn: parent
         spacing: 12
+
+        Column {
+            anchors.top: parent.top
+            spacing: 8
+
+            StyledPopupHeaderRow {
+                icon: "planner_review"
+                label: "CPU"
+            }
+            Column {
+                spacing: 4
+                StyledPopupValueRow {
+                    icon: "bolt"
+                    label: Translation.tr("Load:")
+                    value: `${Math.round(ResourceUsage.cpuUsage * 100)}%`
+                }
+            }
+        }
 
         Column {
             anchors.top: parent.top
@@ -78,15 +102,20 @@ StyledPopup {
             spacing: 8
 
             StyledPopupHeaderRow {
-                icon: "planner_review"
-                label: "CPU"
+                icon: "swap_vert"
+                label: Translation.tr("Network")
             }
             Column {
                 spacing: 4
                 StyledPopupValueRow {
-                    icon: "bolt"
-                    label: Translation.tr("Load:")
-                    value: `${Math.round(ResourceUsage.cpuUsage * 100)}%`
+                    icon: "arrow_downward"
+                    label: Translation.tr("Down:")
+                    value: root.formatSpeed(ResourceUsage.networkDownSpeed)
+                }
+                StyledPopupValueRow {
+                    icon: "arrow_upward"
+                    label: Translation.tr("Up:")
+                    value: root.formatSpeed(ResourceUsage.networkUpSpeed)
                 }
             }
         }

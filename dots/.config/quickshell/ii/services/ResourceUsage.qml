@@ -21,6 +21,9 @@ Singleton {
     property real swapUsedPercentage: swapTotal > 0 ? (swapUsed / swapTotal) : 0
     property real cpuUsage: 0
     property var previousCpuStats
+    property real networkDownSpeed: 0 // bytes/s
+    property real networkUpSpeed: 0   // bytes/s
+    property var previousNetStats
 
     property string maxAvailableMemoryString: kbToGbString(ResourceUsage.memoryTotal)
     property string maxAvailableSwapString: kbToGbString(ResourceUsage.swapTotal)
@@ -67,6 +70,7 @@ Singleton {
             // Reload files
             fileMeminfo.reload()
             fileStat.reload()
+            fileNetDev.reload()
 
             // Parse memory and swap usage
             const textMeminfo = fileMeminfo.text()
@@ -92,6 +96,29 @@ Singleton {
                 previousCpuStats = { total, idle }
             }
 
+            // Parse network speed (bytes/sec across non-loopback interfaces)
+            const textNet = fileNetDev.text()
+            let rxTotal = 0
+            let txTotal = 0
+            for (const line of textNet.split("\n")) {
+                const m = line.match(/^\s*([^:\s]+):\s*(.*)$/)
+                if (!m || m[1] === "lo") continue
+                const cols = m[2].trim().split(/\s+/)
+                if (cols.length >= 9) {
+                    rxTotal += Number(cols[0]) || 0
+                    txTotal += Number(cols[8]) || 0
+                }
+            }
+            const nowMs = Date.now()
+            if (previousNetStats && nowMs > previousNetStats.time) {
+                const dt = (nowMs - previousNetStats.time) / 1000
+                const rxDiff = rxTotal - previousNetStats.rx
+                const txDiff = txTotal - previousNetStats.tx
+                networkDownSpeed = rxDiff >= 0 ? rxDiff / dt : 0
+                networkUpSpeed = txDiff >= 0 ? txDiff / dt : 0
+            }
+            previousNetStats = { rx: rxTotal, tx: txTotal, time: nowMs }
+
             root.updateHistories()
             interval = Config.options?.resources?.updateInterval ?? 3000
         }
@@ -99,6 +126,7 @@ Singleton {
 
 	FileView { id: fileMeminfo; path: "/proc/meminfo" }
     FileView { id: fileStat; path: "/proc/stat" }
+    FileView { id: fileNetDev; path: "/proc/net/dev" }
 
     Process {
         id: findCpuMaxFreqProc
