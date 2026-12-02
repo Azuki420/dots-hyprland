@@ -1,4 +1,5 @@
 import qs.modules.common
+import qs.modules.common.functions
 import qs.services
 import Quickshell
 import QtQuick
@@ -15,9 +16,19 @@ MouseArea {
 
     onClicked: event => {
         if (event.button === Qt.LeftButton) {
-            Quickshell.execDetached(["missioncenter"]);
+            Session.launchAppAction(
+                Config.options.bar.resources.leftClickMode,
+                Config.options.bar.resources.leftClickVariable,
+                Config.options.bar.resources.leftClickCommand,
+                "missioncenter"
+            );
         } else if (event.button === Qt.RightButton) {
-            Quickshell.execDetached(["bash", "-c", `${Config.options.apps.terminal} -e htop`]);
+            Session.launchAppAction(
+                Config.options.bar.resources.rightClickMode,
+                Config.options.bar.resources.rightClickVariable,
+                Config.options.bar.resources.rightClickCommand,
+                `${Config.options.apps.terminal} -e htop`
+            );
         }
     }
 

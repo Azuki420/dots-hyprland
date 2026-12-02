@@ -1,11 +1,35 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 
 ContentPage {
+    id: barConfigPage
     forceWidth: true
+
+        Process {
+            id: taskManagerVarsProcess
+            property var options: []
+            running: true
+            command: [
+                "lua", "-e",
+                "hl={env=function()end}; dofile(os.getenv('HOME')..'/.config/hypr/hyprland/variables.lua'); pcall(dofile, os.getenv('HOME')..'/.config/hypr/custom/variables.lua'); local s = taskManager or ''; for item in s:gmatch(\"'(.-)'\") do print(item) end"
+            ]
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+                    taskManagerVarsProcess.options = lines.map(cmd => {
+                        const shortLabel = cmd.includes("&&")
+                            ? cmd.split("&&").pop().trim().split(/\s+/).pop()
+                            : cmd.split(/\s+/)[0];
+                        return { displayName: shortLabel, value: cmd };
+                    });
+                }
+            }
+        }
 
     ContentSection {
         icon: "notifications"
@@ -608,6 +632,35 @@ ContentPage {
     }
 
     ContentSection {
+        icon: "monitoring"
+        title: Translation.tr("Resources")
+
+        ResourceClickConfig {
+            Layout.fillWidth: true
+            title: Translation.tr("Left click")
+            modeValue: Config.options.bar.resources.leftClickMode
+            variableValue: Config.options.bar.resources.leftClickVariable
+            commandValue: Config.options.bar.resources.leftClickCommand
+            placeholderCommand: "missioncenter"
+            onModeSelected: val => { Config.options.bar.resources.leftClickMode = val; }
+            onVariableSelected: val => { Config.options.bar.resources.leftClickVariable = val; }
+            onCommandUpdated: val => { Config.options.bar.resources.leftClickCommand = val; }
+        }
+
+        ResourceClickConfig {
+            Layout.fillWidth: true
+            title: Translation.tr("Right click")
+            modeValue: Config.options.bar.resources.rightClickMode
+            variableValue: Config.options.bar.resources.rightClickVariable
+            commandValue: Config.options.bar.resources.rightClickCommand
+            placeholderCommand: "htop"
+            onModeSelected: val => { Config.options.bar.resources.rightClickMode = val; }
+            onVariableSelected: val => { Config.options.bar.resources.rightClickVariable = val; }
+            onCommandUpdated: val => { Config.options.bar.resources.rightClickCommand = val; }
+        }
+    }
+
+    ContentSection {
         icon: "workspaces"
         title: Translation.tr("Workspaces")
 
@@ -700,6 +753,62 @@ ContentPage {
             checked: Config.options.bar.tooltips.clickToShow
             onCheckedChanged: {
                 Config.options.bar.tooltips.clickToShow = checked;
+            }
+        }
+    }
+
+    component ResourceClickConfig: ColumnLayout {
+        id: clickConfig
+        required property string title
+        required property string modeValue
+        required property string variableValue
+        required property string commandValue
+        required property string placeholderCommand
+        signal modeSelected(string val)
+        signal variableSelected(string val)
+        signal commandUpdated(string val)
+
+        spacing: 8
+
+        Timer {
+            id: commandDebounce
+            interval: 600
+            repeat: false
+            onTriggered: clickConfig.commandUpdated(commandInput.text.trim())
+        }
+
+        ContentSubsection {
+            title: clickConfig.title
+            ConfigSelectionArray {
+                Layout.fillWidth: false
+                currentValue: clickConfig.modeValue
+                onSelected: newValue => clickConfig.modeSelected(newValue)
+                options: [
+                    { displayName: Translation.tr("Variables"), icon: "code", value: "variable" },
+                    { displayName: Translation.tr("Custom"), icon: "terminal", value: "custom" }
+                ]
+            }
+        }
+
+        ConfigSelectionArray {
+            visible: clickConfig.modeValue === "variable"
+            Layout.fillWidth: true
+            currentValue: clickConfig.variableValue
+            onSelected: newValue => clickConfig.variableSelected(newValue)
+            options: taskManagerVarsProcess.options
+        }
+
+        MaterialTextArea {
+            id: commandInput
+            visible: clickConfig.modeValue === "custom"
+            Layout.fillWidth: true
+            placeholderText: text.length > 0 ? "" : clickConfig.placeholderCommand
+            wrapMode: TextEdit.Wrap
+            Component.onCompleted: text = clickConfig.commandValue ?? ""
+            onTextChanged: {
+                if (text.trim() !== (clickConfig.commandValue ?? "")) {
+                    commandDebounce.restart();
+                }
             }
         }
     }

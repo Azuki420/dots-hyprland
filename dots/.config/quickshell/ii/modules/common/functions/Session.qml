@@ -33,6 +33,14 @@ Singleton {
         Quickshell.execDetached(["bash", "-c", `${Config.options.apps.taskManager}`]);
     }
 
+    function launchAppAction(mode, variableCommand, customCommand, fallbackCommand) {
+        const raw = mode === "variable" ? variableCommand : customCommand;
+        const cmd = (raw && raw.trim().length > 0) ? raw.trim() : (fallbackCommand ?? "");
+        if (cmd.length > 0) {
+            Quickshell.execDetached(["bash", "-c", cmd]);
+        }
+    }
+
     function hibernate() {
         Quickshell.execDetached(["bash", "-c", `systemctl hibernate || loginctl hibernate`]);
     }
