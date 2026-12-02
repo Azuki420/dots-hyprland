@@ -28,7 +28,7 @@ Item { // Player instance
     property int visualizerSmoothing: 2 // Number of points to average for smoothing
     property real radius
 
-    property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
+    property string displayedArtFilePath: (root.artUrl ?? "").startsWith("file://") ? root.artUrl : (root.downloaded ? Qt.resolvedUrl(artFilePath) : "")
 
     function focusPlayer() {
         const player = root.player;
@@ -111,7 +111,7 @@ Item { // Player instance
     }
 
     Timer { // Force update for revision
-        running: root.player?.playbackState == MprisPlaybackState.Playing
+        running: GlobalStates.mediaControlsOpen && root.player?.playbackState == MprisPlaybackState.Playing
         interval: Config.options.resources.updateInterval
         repeat: true
         onTriggered: {
@@ -120,8 +120,13 @@ Item { // Player instance
     }
 
     onArtFilePathChanged: {
-        if (root.artUrl.length == 0) {
+        if (!root.artUrl || root.artUrl.length == 0) {
             root.artDominantColor = Appearance.m3colors.m3secondaryContainer
+            root.downloaded = false
+            return;
+        }
+        if (root.artUrl.startsWith("file://")) {
+            root.downloaded = true
             return;
         }
 
@@ -178,7 +183,7 @@ Item { // Player instance
             anchors.fill: parent
             source: root.displayedArtFilePath
             fillMode: Image.PreserveAspectCrop
-            cache: false
+            cache: true
             antialiasing: true
             asynchronous: true
 
@@ -232,7 +237,8 @@ Item { // Player instance
 
                     source: root.displayedArtFilePath
                     fillMode: Image.PreserveAspectCrop
-                    cache: false
+                    cache: true
+                    asynchronous: false
                     antialiasing: true
 
                     width: size
