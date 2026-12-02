@@ -179,6 +179,7 @@ Item {
 
                             StyledText {
                                 anchors.centerIn: parent
+                                visible: workspace.wsTiledCount === 0
                                 text: workspace.workspaceValue
                                 font {
                                     pixelSize: root.workspaceNumberSize * root.scale
