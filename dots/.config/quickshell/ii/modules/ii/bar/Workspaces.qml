@@ -370,18 +370,19 @@ ButtonMouseArea {
         property bool hasBiggestWindow: !!wsModel.biggestWindow[index]
         property int wsId: wsModel.getWorkspaceIdAt(index)
         property color contentColor: (wsModel.occupied[wsNum.index] && wsId !== wsModel.fakeWorkspace) ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1Inactive
+        property bool showingAppIcon: !root.superPressAndHeld && (Config.options?.bar.workspaces.showAppIcons ?? false) && wsNum.hasBiggestWindow
         property bool showingNumbers: {
             if (root.superPressAndHeld)
                 return true;
             if (GlobalStates.screenLocked)
                 return false;
-            if (Config.options?.bar.workspaces.alwaysShowNumbers && (!Config.options?.bar.workspaces.showAppIcons || !wsNum.hasBiggestWindow))
+            if (Config.options?.bar.workspaces.alwaysShowNumbers && !wsNum.showingAppIcon)
                 return true;
             return false;
         }
 
         FadeLoader {
-            shown: !wsNum.showingNumbers
+            shown: !wsNum.showingNumbers && !wsNum.showingAppIcon
             anchors.centerIn: parent
             Circle {
                 anchors.centerIn: parent
