@@ -92,7 +92,12 @@ DockButton {
                 }
                 active: !root.isSeparator
                 sourceComponent: IconImage {
-                    source: Quickshell.iconPath(AppSearch.guessIcon(appToplevel.appId), "image-missing")
+                    source: {
+                        const firstToplevel = appToplevel.toplevels?.[0];
+                        const addr = firstToplevel?.HyprlandToplevel?.address ? `0x${firstToplevel.HyprlandToplevel.address}` : "";
+                        const pid = addr ? (HyprlandData.windowByAddress[addr]?.pid ?? -1) : -1;
+                        return AppSearch.getWindowIconPath(appToplevel.appId, firstToplevel?.title ?? "", pid);
+                    }
                     implicitSize: root.iconSize
                 }
             }
