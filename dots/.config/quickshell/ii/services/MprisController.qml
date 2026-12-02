@@ -36,21 +36,30 @@ Singleton {
 
 	property var activeTrack;
 
-	readonly property bool hasActivePlasmaIntegration: Mpris.players.values.some(
-		p => p.dbusName?.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')
-	)
 	function isRealPlayer(player) {
-        if (!Config.options.media.filterDuplicatePlayers) {
-            return true;
-        }
-        return (
-            // Remove native browser buses only if plasma-browser-integration is actually active on D-Bus
-            !(hasActivePlasmaIntegration && player.dbusName.startsWith('org.mpris.MediaPlayer2.firefox')) && !(hasActivePlasmaIntegration && player.dbusName.startsWith('org.mpris.MediaPlayer2.chromium')) &&
-            // playerctld just copies other buses and we don't need duplicates
-            !player.dbusName?.startsWith('org.mpris.MediaPlayer2.playerctld') &&
-            // Non-instance mpd bus
-            !(player.dbusName?.endsWith('.mpd') && !player.dbusName.endsWith('MediaPlayer2.mpd')));
-    }
+		if (!player) return false;
+		if (!Config.options.media.filterDuplicatePlayers) {
+			return true;
+		}
+		const dbus = player.dbusName ?? "";
+		// playerctld just copies other buses and we don't need duplicates
+		if (dbus.startsWith('org.mpris.MediaPlayer2.playerctld')) return false;
+		// Non-instance mpd bus
+		if (dbus.endsWith('.mpd') && !dbus.endsWith('MediaPlayer2.mpd')) return false;
+
+		// Hide any native browser/player bus that duplicates an active plasma-browser-integration bus
+		if (!dbus.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')) {
+			const isDuplicateOfPlasma = Mpris.players.values.some(p => {
+				if (p === player || !p.dbusName?.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')) return false;
+				const titleMatch = p.trackTitle && player.trackTitle && (p.trackTitle.includes(player.trackTitle) || player.trackTitle.includes(p.trackTitle));
+				const timingMatch = p.length > 0 && player.length > 0 && Math.abs(p.position - player.position) <= 2 && Math.abs(p.length - player.length) <= 2;
+				return titleMatch || timingMatch;
+			});
+			if (isDuplicateOfPlasma) return false;
+		}
+
+		return true;
+	}
 
 	// Original stuff from fox below
 	Instantiator {
