@@ -133,20 +133,14 @@ AbstractQuickPanel {
                 spacing: root.spacing
 
                 Repeater {
-                    model: ScriptModel {
-                        values: Array(root.unusedToggleRows.length)
-                    }
+                    model: root.unusedToggleRows
                     delegate: ButtonGroup {
                         id: unusedToggleRow
-                        required property int index
-                        property var modelData: root.unusedToggleRows[index]
+                        required property var modelData
                         spacing: root.spacing
 
                         Repeater {
-                            model: ScriptModel {
-                                values: unusedToggleRow?.modelData ?? []
-                                objectProp: "type"
-                            }
+                            model: unusedToggleRow.modelData
                             delegate: AndroidToggleDelegateChooser {
                                 startingIndex: -1
                                 editMode: root.editMode
