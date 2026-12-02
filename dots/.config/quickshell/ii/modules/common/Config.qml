@@ -444,6 +444,8 @@ Singleton {
                 property bool orderRightLeft: false
                 property bool orderBottomUp: false
                 property bool centerIcons: true
+                property bool showWindowName: true
+                property bool showWindowClass: true
                 property bool showAdditionalWorkspaces: false
             }
 

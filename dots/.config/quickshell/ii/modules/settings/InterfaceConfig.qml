@@ -758,6 +758,22 @@ ContentPage {
             }
         }
         ConfigSwitch {
+            buttonIcon: "title"
+            text: Translation.tr("Show window name")
+            checked: Config.options.overview.showWindowName
+            onCheckedChanged: {
+                Config.options.overview.showWindowName = checked;
+            }
+        }
+        ConfigSwitch {
+            buttonIcon: "label"
+            text: Translation.tr("Show window class")
+            checked: Config.options.overview.showWindowClass
+            onCheckedChanged: {
+                Config.options.overview.showWindowClass = checked;
+            }
+        }
+        ConfigSwitch {
             buttonIcon: "view_agenda"
             text: {
                 const perGroup = Math.round(Config.options.overview.rows * Config.options.overview.columns);

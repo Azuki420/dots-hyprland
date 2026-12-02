@@ -645,8 +645,15 @@ Item {
 
                         StyledToolTip {
                             extraVisibleCondition: false
-                            alternativeVisibleCondition: dragArea.containsMouse && !window.Drag.active && !dragArea.isResizing
-                            text: `${windowData?.title}\n[${windowData?.class}] ${windowData?.xwayland ? "[XWayland] " : ""}`.trim()
+                            alternativeVisibleCondition: dragArea.containsMouse && !window.Drag.active && !dragArea.isResizing && text.length > 0
+                            text: {
+                                const title = Config.options.overview.showWindowName ? (windowData?.title ?? "") : "";
+                                const details = [
+                                    Config.options.overview.showWindowClass && windowData?.class ? `[${windowData.class}]` : "",
+                                    windowData?.xwayland ? "[XWayland]" : ""
+                                ].filter(Boolean).join(" ");
+                                return [title, details].filter(Boolean).join("\n");
+                            }
                         }
                     }
                 }
