@@ -219,8 +219,9 @@ ButtonMouseArea {
                     property var biggestWindow: wsModel.biggestWindow[index]
                     property var mainAppIconSource: AppSearch.getWindowIconPath(biggestWindow?.class, biggestWindow?.title, biggestWindow?.pid ?? -1)
 
-                    AppIcon {
+                    Image {
                         id: appIcon
+                        property real implicitSize: NumberUtils.roundToEven(root.workspaceIconSize)
                         property real cornerMargin: (!root.superPressAndHeld && Config.options?.bar.workspaces.showAppIcons && wsApp.biggestWindow) ? (root.workspaceButtonWidth - root.workspaceIconSize) / 2 : root.workspaceIconMarginShrinked
                         anchors {
                             bottom: parent.bottom
@@ -229,11 +230,16 @@ ButtonMouseArea {
                             rightMargin: (parent.implicitWidth - root.workspaceButtonWidth) / 2 + cornerMargin
                         }
 
-                        animated: !wsApp.biggestWindow // Prevent the "image-missing" icon
                         visible: false // Prevent dupe: the colorizer already copies the icon
+                        asynchronous: true
+                        smooth: true
+                        mipmap: true
+                        fillMode: Image.PreserveAspectFit
 
                         source: wsApp.mainAppIconSource
-                        implicitSize: NumberUtils.roundToEven(root.workspaceIconSize)
+                        width: implicitSize
+                        height: implicitSize
+                        sourceSize: Qt.size(implicitSize * 4, implicitSize * 4)
 
                         Behavior on opacity {
                             animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -254,8 +260,8 @@ ButtonMouseArea {
                         id: colorizer
                         anchors.fill: appIcon
                         sourceComponent: Colorizer {
-                            implicitWidth: appIcon.implicitWidth
-                            implicitHeight: appIcon.implicitHeight
+                            implicitWidth: appIcon.implicitSize
+                            implicitHeight: appIcon.implicitSize
                             colorizationColor: Appearance.m3colors.darkmode ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnPrimary
                             colorization: Config.options.bar.workspaces.monochromeIcons ? 0.8 : 0.5
                             brightness: 0
