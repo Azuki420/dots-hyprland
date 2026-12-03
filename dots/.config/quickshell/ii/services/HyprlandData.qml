@@ -72,10 +72,17 @@ Singleton {
 
     function biggestWindowForWorkspace(workspaceId) {
         const windowsInThisWorkspace = HyprlandData.windowList.filter(w => w.workspace.id == workspaceId);
-        return windowsInThisWorkspace.reduce((maxWin, win) => {
-            const maxArea = (maxWin?.size?.[0] ?? 0) * (maxWin?.size?.[1] ?? 0);
+        if (windowsInThisWorkspace.length === 0) return null;
+        const tiled = windowsInThisWorkspace.filter(w => !w.floating);
+        const candidates = tiled.length > 0 ? tiled : windowsInThisWorkspace;
+        return candidates.reduce((bestWin, win) => {
+            if (!bestWin) return win;
+            const bestFocus = bestWin.focusHistoryID ?? Number.MAX_SAFE_INTEGER;
+            const winFocus = win.focusHistoryID ?? Number.MAX_SAFE_INTEGER;
+            if (winFocus !== bestFocus) return winFocus < bestFocus ? win : bestWin;
+            const bestArea = (bestWin?.size?.[0] ?? 0) * (bestWin?.size?.[1] ?? 0);
             const winArea = (win?.size?.[0] ?? 0) * (win?.size?.[1] ?? 0);
-            return winArea > maxArea ? win : maxWin;
+            return winArea > bestArea ? win : bestWin;
         }, null);
     }
 
