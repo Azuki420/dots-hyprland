@@ -16,6 +16,40 @@ import qs.modules.common
  */
 Singleton {
 	id: root;
+	property var lastActiveTimes: ({})
+	property int inactiveCheckTick: 0
+
+	Timer {
+		running: Config.options?.media.hideInactivePlayers ?? false
+		interval: 5000
+		repeat: true
+		onTriggered: root.inactiveCheckTick++
+	}
+
+	function playerKey(player) {
+		if (!player) return "";
+		return player.dbusName || player.identity || String(player.uniqueId ?? "");
+	}
+
+	function markPlayerActive(player) {
+		const key = playerKey(player);
+		if (!key) return;
+		const next = Object.assign({}, root.lastActiveTimes);
+		next[key] = Date.now();
+		root.lastActiveTimes = next;
+	}
+
+	function isPlayerInactiveHidden(player) {
+		if (!(Config.options?.media.hideInactivePlayers ?? false)) return false;
+		if (!player || player.isPlaying) return false;
+		void root.inactiveCheckTick;
+		const key = playerKey(player);
+		const lastActive = root.lastActiveTimes[key];
+		if (lastActive === undefined) return false;
+		const timeoutMs = Math.max(1, Config.options?.media.inactivePlayerTimeout ?? 5) * 60 * 1000;
+		return (Date.now() - lastActive) >= timeoutMs;
+	}
+
 	property list<MprisPlayer> players: Mpris.players.values.filter(player => isRealPlayer(player));
 	property MprisPlayer trackedPlayer: null;
 	property MprisPlayer activePlayer: {
@@ -25,10 +59,8 @@ Singleton {
 		return players.find(p => p.isPlaying)
 			?? (trackedPlayer && isRealPlayer(trackedPlayer) && trackedPlayer.trackTitle ? trackedPlayer : null)
 			?? players.find(p => p.trackTitle)
-			?? trackedPlayer
 			?? players[0]
-			?? Mpris.players.values[0]
-			?? null;
+			?? ((Config.options?.media.hideInactivePlayers ?? false) ? null : (trackedPlayer ?? Mpris.players.values[0] ?? null));
 	}
 	signal trackChanged(reverse: bool);
 
@@ -41,6 +73,7 @@ Singleton {
 	)
 	function isRealPlayer(player) {
 		if (!player) return false;
+		if (isPlayerInactiveHidden(player)) return false;
 		if (!Config.options.media.filterDuplicatePlayers) {
 			return true;
 		}
@@ -91,6 +124,7 @@ Singleton {
 			target: modelData;
 
 			Component.onCompleted: {
+				root.markPlayerActive(modelData);
 				if (root.isRealPlayer(modelData) && (root.trackedPlayer == null || modelData.isPlaying)) {
 					root.trackedPlayer = modelData;
 				}
@@ -106,6 +140,7 @@ Singleton {
 			}
 
 			function onPlaybackStateChanged() {
+				root.markPlayerActive(modelData);
 				if (!root.isRealPlayer(modelData)) return;
 				if (modelData.isPlaying) {
 					if (root.trackedPlayer !== modelData) root.trackedPlayer = modelData;
@@ -113,6 +148,10 @@ Singleton {
 					const playing = root.players.find(p => p !== modelData && p.isPlaying);
 					if (playing) root.trackedPlayer = playing;
 				}
+			}
+
+			function onPostTrackChanged() {
+				root.markPlayerActive(modelData);
 			}
 		}
 	}

@@ -1310,4 +1310,40 @@ ContentPage {
         }
     }
 
+    ContentSection {
+        icon: "music_note"
+        title: Translation.tr("Media")
+
+        ConfigSwitch {
+            buttonIcon: "filter_list"
+            text: Translation.tr("Filter duplicate players")
+            checked: Config.options.media.filterDuplicatePlayers
+            onCheckedChanged: {
+                Config.options.media.filterDuplicatePlayers = checked;
+            }
+        }
+
+        ConfigSwitch {
+            buttonIcon: "visibility_off"
+            text: Translation.tr("Hide inactive players")
+            checked: Config.options.media.hideInactivePlayers
+            onCheckedChanged: {
+                Config.options.media.hideInactivePlayers = checked;
+            }
+        }
+
+        ConfigSpinBox {
+            enabled: Config.options.media.hideInactivePlayers
+            icon: "timer"
+            text: Translation.tr("Hide after (m)")
+            value: Config.options.media.inactivePlayerTimeout
+            from: 1
+            to: 60
+            stepSize: 1
+            onValueChanged: {
+                Config.options.media.inactivePlayerTimeout = value;
+            }
+        }
+    }
+
 }
