@@ -256,16 +256,77 @@ Item { // Player instance
                 Layout.fillHeight: true
                 spacing: 2
 
-                StyledText {
-                    id: trackTitle
+                Item {
+                    id: trackTitleContainer
                     Layout.fillWidth: true
-                    font.pixelSize: Appearance.font.pixelSize.large
-                    color: blendedColors.colOnLayer0
-                    elide: Text.ElideRight
-                    text: StringUtils.cleanMusicTitle(root.player?.trackTitle) || "Untitled"
-                    animateChange: true
-                    animationDistanceX: 6
-                    animationDistanceY: 0
+                    implicitHeight: trackTitle.implicitHeight
+                    clip: true
+
+                    readonly property string titleText: StringUtils.cleanMusicTitle(root.player?.trackTitle) || "Untitled"
+                    readonly property real scrollGap: 40
+                    readonly property bool scrollEnabled: Config.options?.media.scrollOverflowingTitle ?? true
+                    readonly property bool overflowing: width > 0 && trackTitle.implicitWidth > width
+                    readonly property bool shouldScroll: scrollEnabled && overflowing && GlobalStates.mediaControlsOpen
+
+                    onTitleTextChanged: {
+                        titleScrollAnim.stop();
+                        trackTitle.x = 0;
+                        if (shouldScroll) {
+                            titleScrollAnim.restart();
+                        }
+                    }
+                    onShouldScrollChanged: {
+                        if (!shouldScroll) {
+                            titleScrollAnim.stop();
+                            trackTitle.x = 0;
+                        } else {
+                            titleScrollAnim.restart();
+                        }
+                    }
+
+                    StyledText {
+                        id: trackTitle
+                        x: 0
+                        width: trackTitleContainer.scrollEnabled ? implicitWidth : trackTitleContainer.width
+                        elide: trackTitleContainer.scrollEnabled ? Text.ElideNone : Text.ElideRight
+                        font.pixelSize: Appearance.font.pixelSize.large
+                        color: blendedColors.colOnLayer0
+                        text: trackTitleContainer.titleText
+                        animateChange: !trackTitleContainer.shouldScroll
+                        animationDistanceX: 6
+                        animationDistanceY: 0
+                    }
+
+                    StyledText {
+                        visible: trackTitleContainer.shouldScroll
+                        x: trackTitle.x + trackTitle.implicitWidth + trackTitleContainer.scrollGap
+                        font.pixelSize: Appearance.font.pixelSize.large
+                        color: blendedColors.colOnLayer0
+                        text: trackTitleContainer.titleText
+                    }
+
+                    SequentialAnimation {
+                        id: titleScrollAnim
+                        running: trackTitleContainer.shouldScroll
+                        loops: Animation.Infinite
+
+                        PropertyAction {
+                            target: trackTitle
+                            property: "x"
+                            value: 0
+                        }
+                        PauseAnimation {
+                            duration: 1500
+                        }
+                        NumberAnimation {
+                            target: trackTitle
+                            property: "x"
+                            from: 0
+                            to: -(trackTitle.implicitWidth + trackTitleContainer.scrollGap)
+                            duration: Math.max(1000, Math.round((trackTitle.implicitWidth + trackTitleContainer.scrollGap) * 28))
+                            easing.type: Easing.Linear
+                        }
+                    }
                 }
                 StyledText {
                     id: trackArtist

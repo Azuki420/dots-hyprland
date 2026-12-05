@@ -409,6 +409,7 @@ Singleton {
             property JsonObject media: JsonObject {
                 // Attempt to remove dupes (the aggregator playerctl one and browsers' native ones when there's plasma browser integration)
                 property bool filterDuplicatePlayers: true
+                property bool scrollOverflowingTitle: true
                 property bool hideInactivePlayers: false
                 property int inactivePlayerTimeout: 5 // minutes
             }
