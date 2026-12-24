@@ -80,7 +80,8 @@
             "workspaceZoom": 1.07
         },
         "thumbnailPath": "",
-        "wallpaperPath": "/mnt/tower/data/azuki/Pictures/Wallpapers/wuwa.png",
+        "wallpaperPath": "",
+        "wallpapersPath": "",
         "widgets": {
             "clock": {
                 "cookie": {
@@ -125,8 +126,8 @@
             "weather": {
                 "enable": false,
                 "placementStrategy": "free",
-                "x": 92.59765625,
-                "y": 35.09375
+                "x": 87,
+                "y": 30
             }
         }
     },
@@ -142,6 +143,7 @@
         },
         "borderless": true,
         "bottom": false,
+        "centerOffset": 0,
         "cornerStyle": 0,
         "floatStyleShadow": true,
         "indicators": {
@@ -149,44 +151,73 @@
                 "showUnreadCount": false
             }
         },
+        "layout": {
+            "center": [
+                "clock",
+                "resources",
+                "media",
+                "workspaces",
+                "utilButtons",
+                "battery"
+            ],
+            "disabled": [],
+            "end": [
+                "tray",
+                "indicators"
+            ],
+            "start": [
+                "appDrawer",
+                "activeWindow",
+                "weather"
+            ]
+        },
         "resources": {
             "alwaysShowCpu": true,
             "alwaysShowSwap": true,
             "cpuWarningThreshold": 90,
+            "leftClickCommand": "missioncenter",
+            "leftClickMode": "variable",
+            "leftClickVariable": "missioncenter",
             "memoryWarningThreshold": 95,
+            "rightClickCommand": "",
+            "rightClickMode": "variable",
+            "rightClickVariable": "command -v htop && kitty -1 fish -c htop",
             "swapWarningThreshold": 85
         },
         "screenList": [
             "DP-1"
         ],
         "showBackground": true,
+        "showGroupSeparators": false,
         "tooltips": {
             "clickToShow": false
         },
-        "topLeftIcon": "spark",
+        "topLeftIcon": "launchpad",
         "utilButtons": {
             "showColorPicker": false,
-            "showDarkModeToggle": true,
-            "showKeyboardToggle": true,
+            "showDarkModeToggle": false,
+            "showKeyboardToggle": false,
             "showMicToggle": false,
             "showPerformanceProfileToggle": false,
             "showScreenRecord": false,
-            "showScreenSnip": true
+            "showScreenSnip": false
         },
         "verbose": true,
         "vertical": true,
         "weather": {
             "city": "",
-            "enable": false,
+            "enable": true,
             "enableGPS": true,
             "fetchInterval": 10,
+            "forecastProvider": "google",
+            "forecastUrl": "https://www.google.com/search?q=weather+{city}",
+            "locationMode": "auto",
             "useUSCS": false
         },
         "workspaces": {
             "alwaysShowNumbers": false,
             "monochromeIcons": false,
-            "numberMap": [
-            ],
+            "numberMap": [],
             "showAppIcons": true,
             "showNumberDelay": 300,
             "shown": 10,
@@ -226,8 +257,7 @@
         "height": 60,
         "hoverRegionHeight": 2,
         "hoverToReveal": true,
-        "ignoredAppRegexes": [
-        ],
+        "ignoredAppRegexes": [],
         "monochromeIcons": true,
         "pinnedApps": [
             "firefox",
@@ -295,7 +325,10 @@
         "useHyprlock": false
     },
     "media": {
-        "filterDuplicatePlayers": true
+        "filterDuplicatePlayers": true,
+        "hideInactivePlayers": true,
+        "inactivePlayerTimeout": 30,
+        "scrollOverflowingTitle": true
     },
     "musicRecognition": {
         "interval": 4,
@@ -334,12 +367,28 @@
         "orderBottomUp": false,
         "orderRightLeft": false,
         "rows": 2,
-        "scale": 0.18
+        "scale": 0.18,
+        "showAdditionalWorkspaces": true,
+        "showWindowClass": false,
+        "showWindowName": true
     },
     "panelFamily": "ii",
     "policies": {
         "ai": 1,
         "weeb": 1
+    },
+    "rainMode": {
+        "aboveWindows": true,
+        "count": 160,
+        "darkenBackground": 0.25,
+        "enable": false,
+        "hideOnFullscreen": true,
+        "lightningFrequency": 8,
+        "opacity": 0.65,
+        "size": 1,
+        "speed": 1,
+        "thunderstorm": true,
+        "wind": 0.25
     },
     "regionSelector": {
         "annotation": {
@@ -366,9 +415,7 @@
         "historyLength": 60,
         "updateInterval": 3000
     },
-    "screenRecord": {
-        "savePath": "/home/azuki/Videos"
-    },
+    "screenRecord": {},
     "screenSnip": {
         "savePath": ""
     },
@@ -410,7 +457,7 @@
         "cornerOpen": {
             "bottom": false,
             "clickless": false,
-            "clicklessCornerEnd": true,
+            "clicklessCornerEnd": false,
             "clicklessCornerVerticalOffset": 1,
             "cornerRegionHeight": 5,
             "cornerRegionWidth": 250,
@@ -418,24 +465,33 @@
             "valueScroll": true,
             "visualize": false
         },
-        "keepRightSidebarLoaded": true,
+        "keepSidebarLoaded": true,
+        "position": "auto",
         "quickSliders": {
             "enable": false,
             "showBrightness": false,
             "showMic": false,
-            "showVolume": true
+            "showVolume": false
         },
         "quickToggles": {
             "android": {
                 "columns": 5,
                 "toggles": [
                     {
-                        "size": 2,
+                        "size": 1,
+                        "type": "mic"
+                    },
+                    {
+                        "size": 1,
                         "type": "audio"
                     },
                     {
-                        "size": 2,
-                        "type": "mic"
+                        "size": 1,
+                        "type": "winterMode"
+                    },
+                    {
+                        "size": 1,
+                        "type": "rainMode"
                     },
                     {
                         "size": 1,
@@ -471,9 +527,21 @@
     "tray": {
         "filterPassive": true,
         "invertPinnedItems": true,
+        "itemOrder": [
+            "discord_status_icon_1",
+            "delivery-tracker",
+            "tray-icon tray app main-tray",
+            "steam",
+            "spotifast",
+            "vice-app"
+        ],
         "monochromeIcons": true,
         "pinnedItems": [
-            "Fcitx"
+            "Fcitx",
+            "tray-icon tray app main-tray",
+            "steam",
+            "spotifast",
+            "vice-app"
         ],
         "showItemId": false
     },
@@ -518,11 +586,21 @@
         }
     },
     "wallpaperSelector": {
-        "useSystemFileDialog": true
+        "useSystemFileDialog": false
     },
     "windows": {
         "centerTitle": true,
         "showTitlebar": true
+    },
+    "winterMode": {
+        "aboveWindows": true,
+        "count": 120,
+        "enable": true,
+        "hideOnFullscreen": true,
+        "opacity": 0.5,
+        "size": 1,
+        "speed": 0.4,
+        "wind": 0.3
     },
     "workSafety": {
         "enable": {
