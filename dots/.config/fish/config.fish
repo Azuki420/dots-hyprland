@@ -1,3 +1,6 @@
+# Add ~/.local/bin to PATH portably
+fish_add_path -g ~/.local/bin
+
 # Commands to run in interactive sessions can go here
 if status is-interactive
     # No greeting

@@ -42,8 +42,8 @@ input_path = '~/.config/matugen/templates/firefox_websites.css'
 output_path = '~/.config/matugen/generated/firefox_websites.css'
 
 [templates.vice]
-input_path = '/home/azuki/.config/vice/matugen-template.json'
-output_path = '/home/azuki/.config/vice/matugen.json'
+input_path = '~/.config/vice/matugen-template.json'
+output_path = '~/.config/vice/matugen.json'
 
 [templates.vencord]
 input_path = '~/.config/matugen/templates/vencord.css'
