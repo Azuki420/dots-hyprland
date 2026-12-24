@@ -11,4 +11,7 @@ hl.config({
         disable_watchdog_warning = true,
         focus_on_activate = true,
     },
+    cursor = {
+        no_hardware_cursors = 1,
+    },
 })

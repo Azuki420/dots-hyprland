@@ -18,7 +18,7 @@ if status is-interactive
         starship init fish | source
         enable_transience
     end
-    
+
     # Colors
     if test -f ~/.local/state/quickshell/user/generated/terminal/sequences.txt
         cat ~/.local/state/quickshell/user/generated/terminal/sequences.txt
@@ -30,6 +30,78 @@ if status is-interactive
     alias celar "printf '\033[2J\033[3J\033[1;1H'"
     alias claer "printf '\033[2J\033[3J\033[1;1H'"
     alias pamcan pacman
+
+    # Fall back to yay when pacman -S/-Si/-Ss cannot find a package
+    function _pacman_should_fallback_to_yay
+        set -l is_sync 0
+        set -l is_search 0
+        set -l skip_next 0
+        set -l after_dashdash 0
+        set -l targets
+
+        for arg in $argv
+            if test $skip_next -eq 1
+                set skip_next 0
+                continue
+            end
+            if test $after_dashdash -eq 1
+                set -a targets $arg
+                continue
+            end
+            if test "$arg" = "--"
+                set after_dashdash 1
+                continue
+            end
+            switch "$arg"
+                case '--sync' '-S*'
+                    set is_sync 1
+                    if string match -qr '^-[^-]*s' -- "$arg"
+                        set is_search 1
+                    end
+                case '--search'
+                    set is_search 1
+                case '--config' '--dbpath' '--root' '--cachedir' '--arch' '--color' '--assume-installed' '--ignore' '--ignoregroup' '--overwrite' '--hookdir' '--gpgdir' '--logfile' '--sysroot' '-b' '-r'
+                    set skip_next 1
+                case '-*'
+                    continue
+                case '*'
+                    set -a targets $arg
+            end
+        end
+
+        test $is_sync -eq 1; or return 1
+        if test $is_search -eq 1
+            return 0
+        end
+        test (count $targets) -gt 0; or return 1
+        not command pacman -Sddp -- $targets >/dev/null 2>&1
+    end
+
+    function pacman --wraps=pacman
+        command pacman $argv
+        set -l ret $status
+        if test $ret -ne 0 -a $ret -lt 128; and _pacman_should_fallback_to_yay $argv
+            echo ":: Not found in pacman, falling back to yay..." >&2
+            yay $argv
+            return $status
+        end
+        return $ret
+    end
+
+    function sudo --wraps=sudo
+        if test (count $argv) -ge 1; and contains -- "$argv[1]" pacman pamcan
+            set -l pacman_args $argv[2..-1]
+            command sudo pacman $pacman_args
+            set -l ret $status
+            if test $ret -ne 0 -a $ret -lt 128; and _pacman_should_fallback_to_yay $pacman_args
+                echo ":: Not found in pacman, falling back to yay..." >&2
+                yay $pacman_args
+                return $status
+            end
+            return $ret
+        end
+        command sudo $argv
+    end
     alias q 'qs -c ii'
     if test "$TERM" != "linux"
         alias ls 'eza --icons=auto'
@@ -40,9 +112,24 @@ if status is-interactive
     alias cd.. 'cd ..'
     alias .. 'cd ..'
     alias ... 'cd ../..'
-    alias update 'sudo pacman -Syu'
-    alias update-yay 'yay -Syu'
-    alias upd 'update & update-yay'
+    # Update commands. Pass -y to skip confirmation prompts (--noconfirm)
+    function update
+        argparse y -- $argv; or return
+        set -l flags
+        set -q _flag_y; and set flags --noconfirm
+        sudo pacman -Syu $flags
+    end
+
+    function update-yay
+        argparse y -- $argv; or return
+        set -l flags
+        set -q _flag_y; and set flags --noconfirm
+        yay -Syu $flags
+    end
+
+    function upd
+        update $argv; and update-yay $argv
+    end
 
     function mount-efi
         sudo mount --mkdir /dev/nvme0n1p1 /mnt/efi

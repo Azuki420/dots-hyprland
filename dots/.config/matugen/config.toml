@@ -48,3 +48,8 @@ output_path = '/home/azuki/.config/vice/matugen.json'
 [templates.vencord]
 input_path = '~/.config/matugen/templates/vencord.css'
 output_path = '~/.config/Vencord/themes/matugen.theme.css'
+
+[templates.antigravity]
+input_path = '~/.config/matugen/templates/antigravity.json'
+output_path = '~/.config/matugen/generated/antigravity-colors.json'
+post_hook = '~/.config/matugen/scripts/apply-antigravity.py'
