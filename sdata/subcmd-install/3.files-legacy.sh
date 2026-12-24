@@ -16,6 +16,8 @@ case "${SKIP_MISCCONF}" in
       fi
     done
     install_dir "dots/.local/share/konsole" "${XDG_DATA_HOME}"/konsole
+    install_file "dots/.local/bin/extract-7z" "${XDG_BIN_HOME}"/extract-7z
+    install_file "dots/.local/share/kio/servicemenus/extract-7z.desktop" "${XDG_DATA_HOME}"/kio/servicemenus/extract-7z.desktop
     ;;
 esac
 

@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=application/vnd.rar;application/x-rar;application/x-rar-compressed;application/x-7z-compressed;application/zip;application/x-zip-compressed;application/x-tar;application/x-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;application/x-lz4-compressed-tar;application/gzip;application/x-bzip2;application/x-xz;application/zstd;application/x-lz4;application/vnd.ms-cab-compressed;application/x-ms-wim;application/x-arj;application/x-lha;application/vnd.comicbook-rar;application/vnd.comicbook+zip;application/x-cb7;application/vnd.efi.iso;application/x-cd-image;
+Actions=extractHere;extractAndTrash;extractTo;
+X-KDE-Submenu=Extract
+Icon=archive-extract
+X-KDE-Priority=TopLevel
+
+[Desktop Action extractHere]
+Name=Extract here
+Icon=archive-extract
+Exec=sh -c '"$HOME/.local/bin/extract-7z" here "$@"' _ %F
+
+[Desktop Action extractAndTrash]
+Name=Extract and trash archive
+Icon=archive-remove
+Exec=sh -c '"$HOME/.local/bin/extract-7z" trash "$@"' _ %F
+
+[Desktop Action extractTo]
+Name=Extract to...
+Icon=archive-extract
+Exec=sh -c '"$HOME/.local/bin/extract-7z" to "$@"' _ %F

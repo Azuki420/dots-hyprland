@@ -1,0 +1,582 @@
+#!/usr/bin/env python3
+"""Dolphin right-click archive extractor backed by 7-Zip (7z)."""
+
+from __future__ import annotations
+
+import os
+import re
+import select
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+TAR_COMPOUND_EXTS = (
+    ".tar.gz",
+    ".tgz",
+    ".tar.bz2",
+    ".tbz2",
+    ".tar.xz",
+    ".txz",
+    ".tar.zst",
+    ".tzst",
+    ".tar.lz4",
+    ".tar.lzma",
+    ".tar.lz",
+)
+
+SINGLE_EXTS = (
+    ".rar",
+    ".7z",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".bz2",
+    ".xz",
+    ".zst",
+    ".lz4",
+    ".iso",
+    ".cab",
+    ".wim",
+    ".arj",
+    ".lzh",
+    ".cbr",
+    ".cbz",
+    ".cb7",
+    ".jar",
+    ".apk",
+)
+
+
+def is_compound_tar(path: Path) -> bool:
+    name = path.name.lower()
+    return any(name.endswith(ext) for ext in TAR_COMPOUND_EXTS)
+
+
+def archive_stem(path: Path) -> str:
+    """Return a clean folder name derived from the archive filename."""
+    name = path.name
+    lower = name.lower()
+
+    for ext in TAR_COMPOUND_EXTS:
+        if lower.endswith(ext):
+            return name[: -len(ext)] or name
+
+    m = re.match(r"^(.*)\.part\d+\.rar$", name, re.IGNORECASE)
+    if m and m.group(1):
+        return m.group(1)
+
+    m = re.match(r"^(.*)\.(?:7z|zip|rar)\.\d{3,}$", name, re.IGNORECASE)
+    if m and m.group(1):
+        return m.group(1)
+
+    for ext in SINGLE_EXTS:
+        if lower.endswith(ext):
+            return name[: -len(ext)] or name
+
+    return path.stem or name
+
+
+def find_volume_files(path: Path) -> list[Path]:
+    """Return the archive and any companion multi-volume parts in the same folder."""
+    parent = path.parent
+    name = path.name
+    files: set[Path] = {path}
+
+    # Modern RAR: name.part01.rar / name.part1.rar
+    m = re.match(r"^(.*)\.part\d+\.rar$", name, re.IGNORECASE)
+    if m:
+        pat = re.compile(rf"^{re.escape(m.group(1))}\.part\d+\.rar$", re.IGNORECASE)
+        for entry in parent.iterdir():
+            if entry.is_file() and pat.match(entry.name):
+                files.add(entry)
+        return sorted(files)
+
+    # Split numeric: name.7z.001 / name.zip.001 / name.001
+    m = re.match(r"^(.*)\.\d{3,}$", name)
+    if m:
+        pat = re.compile(rf"^{re.escape(m.group(1))}\.\d{{3,}}$")
+        for entry in parent.iterdir():
+            if entry.is_file() and pat.match(entry.name):
+                files.add(entry)
+        return sorted(files)
+
+    # Legacy RAR: name.rar + name.r00..name.r99, name.s00..name.z99
+    if name.lower().endswith(".rar"):
+        stem = name[:-4]
+        pat = re.compile(rf"^{re.escape(stem)}\.[r-z]\d\d$", re.IGNORECASE)
+        for entry in parent.iterdir():
+            if entry.is_file() and pat.match(entry.name):
+                files.add(entry)
+        return sorted(files)
+
+    return [path]
+
+
+def trash_files(paths: list[Path]) -> None:
+    str_paths = [str(p) for p in paths if p.exists()]
+    if not str_paths:
+        return
+    if shutil.which("gio"):
+        res = subprocess.run(["gio", "trash", "--", *str_paths], check=False)
+        if res.returncode == 0:
+            return
+    if shutil.which("kioclient"):
+        subprocess.run(["kioclient", "move", *str_paths, "trash:/"], check=False)
+
+
+class ProgressDialog:
+    def __init__(self, title: str, label: str) -> None:
+        self.bus: str | None = None
+        self.obj: str | None = None
+        self.qdbus = shutil.which("qdbus6") or shutil.which("qdbus")
+        if not shutil.which("kdialog") or not self.qdbus:
+            return
+        try:
+            out = subprocess.check_output(
+                [
+                    "kdialog",
+                    "--title",
+                    title,
+                    "--icon",
+                    "archive-extract",
+                    "--progressbar",
+                    label,
+                    "100",
+                ],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+            parts = out.split()
+            if len(parts) == 2:
+                self.bus, self.obj = parts
+                self._call("Set", "org.kde.kdialog.ProgressDialog", "autoClose", "false")
+                self._call("org.kde.kdialog.ProgressDialog.showCancelButton", "true")
+        except Exception:
+            self.bus = None
+            self.obj = None
+
+    def _call(self, *args: str) -> str:
+        if not self.bus or not self.obj or not self.qdbus:
+            return ""
+        try:
+            res = subprocess.run(
+                [self.qdbus, self.bus, self.obj, *args],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=2,
+            )
+            return res.stdout.strip()
+        except Exception:
+            return ""
+
+    def set_label(self, text: str) -> None:
+        self._call("org.kde.kdialog.ProgressDialog.setLabelText", text)
+
+    def set_value(self, value: int) -> None:
+        value = max(0, min(100, value))
+        self._call("Set", "org.kde.kdialog.ProgressDialog", "value", str(value))
+
+    def was_cancelled(self) -> bool:
+        if not self.bus:
+            return False
+        return self._call("org.kde.kdialog.ProgressDialog.wasCancelled") == "true"
+
+    def close(self) -> None:
+        if self.bus:
+            self._call("org.kde.kdialog.ProgressDialog.close")
+            self.bus = None
+            self.obj = None
+
+
+def ask_password(archive_name: str) -> str | None:
+    res = subprocess.run(
+        [
+            "kdialog",
+            "--title",
+            "Password Required",
+            "--icon",
+            "archive-extract",
+            "--password",
+            f"Enter password for {archive_name}:",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+    if res.returncode != 0:
+        return None
+    return res.stdout.rstrip("\n")
+
+
+def show_error(message: str, details: str) -> None:
+    if shutil.which("kdialog"):
+        subprocess.run(
+            [
+                "kdialog",
+                "--title",
+                "Extraction Error (7z)",
+                "--icon",
+                "dialog-error",
+                "--detailederror",
+                message,
+                details.strip() or "(No additional output)",
+            ],
+            check=False,
+        )
+
+
+def notify(title: str, body: str) -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(
+            ["notify-send", "-a", "7-Zip", "-i", "archive-extract", title, body],
+            check=False,
+        )
+
+
+def inspect_top_level_count(archive: Path, password: str = "") -> tuple[int, bool]:
+    """Return (top_level_entry_count, needs_password)."""
+    if is_compound_tar(archive):
+        try:
+            res = subprocess.run(
+                ["tar", "-tf", str(archive)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=15,
+            )
+            if res.returncode == 0:
+                tops = set()
+                for line in res.stdout.splitlines():
+                    clean = line.lstrip("./").split("/", 1)[0]
+                    if clean:
+                        tops.add(clean)
+                    if len(tops) > 1:
+                        return (2, False)
+                return (len(tops), False)
+        except Exception:
+            return (1, False)
+        return (1, False)
+
+    try:
+        res = subprocess.run(
+            ["7z", "l", "-slt", f"-p{password}", "--", str(archive)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            timeout=20,
+        )
+    except Exception:
+        return (1, False)
+
+    out = res.stdout
+    if res.returncode != 0:
+        if "Wrong password" in out or "Can not open encrypted archive" in out:
+            return (0, True)
+        return (1, False)
+
+    tops: set[str] = set()
+    in_entries = False
+    encrypted = False
+    for line in out.splitlines():
+        if line == "----------":
+            in_entries = True
+            continue
+        if not in_entries:
+            continue
+        if line.startswith("Path = "):
+            entry = line[7:].strip().lstrip("./")
+            if entry:
+                tops.add(entry.split("/", 1)[0])
+        elif line == "Encrypted = +":
+            encrypted = True
+        if len(tops) > 1 and (encrypted or password):
+            break
+
+    return (len(tops), encrypted and not password)
+
+
+def pick_destination(archive: Path, base_dir: Path, auto_subfolder: bool, top_count: int) -> Path:
+    if not auto_subfolder or top_count <= 1:
+        return base_dir
+    candidate = base_dir / archive_stem(archive)
+    if not candidate.exists():
+        return candidate
+    idx = 1
+    while True:
+        alt = base_dir / f"{archive_stem(archive)} ({idx})"
+        if not alt.exists():
+            return alt
+        idx += 1
+
+
+def extract_compound_tar(
+    archive: Path,
+    dest: Path,
+    dlg: ProgressDialog,
+    base_label: str,
+) -> tuple[int, str, bool]:
+    dest.mkdir(parents=True, exist_ok=True)
+    p1 = subprocess.Popen(
+        ["7z", "x", "-so", "-bsp2", "-y", "--", str(archive)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    p2 = subprocess.Popen(
+        ["tar", "-xf", "-", "-C", str(dest)],
+        stdin=p1.stdout,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
+    assert p1.stdout is not None and p1.stderr is not None and p2.stderr is not None
+    p1.stdout.close()
+
+    pct_re = re.compile(r"(\d{1,3})%")
+    last_pct = -1
+    last_cancel_check = 0.0
+    buf = ""
+    log_chunks: list[str] = []
+    cancelled = False
+
+    fd = p1.stderr.fileno()
+    while True:
+        now = time.monotonic()
+        if now - last_cancel_check >= 0.3:
+            last_cancel_check = now
+            if dlg.was_cancelled():
+                cancelled = True
+                for proc in (p1, p2):
+                    try:
+                        proc.terminate()
+                    except Exception:
+                        pass
+                break
+
+        ready, _, _ = select.select([fd], [], [], 0.25)
+        if ready:
+            chunk = os.read(fd, 4096)
+            if not chunk:
+                break
+            text = chunk.decode("utf-8", errors="replace")
+            buf += text
+            matches = pct_re.findall(buf)
+            if matches:
+                pct = int(matches[-1])
+                if pct != last_pct:
+                    last_pct = pct
+                    dlg.set_value(pct)
+                    dlg.set_label(f"{base_label} ({pct}%)")
+                buf = buf[-32:]
+            else:
+                cleaned = re.sub(r"[\x08\r]+", "\n", text)
+                log_chunks.append(cleaned)
+                if len(buf) > 128:
+                    buf = buf[-32:]
+        elif p1.poll() is not None:
+            break
+
+    tar_err = p2.stderr.read().decode("utf-8", errors="replace")
+    p1.wait()
+    p2.wait()
+
+    if cancelled:
+        return (1, "Cancelled by user.", True)
+
+    rc = p1.returncode or p2.returncode
+    combined = "".join(log_chunks) + ("\n" + tar_err if tar_err else "")
+    return (rc, combined, False)
+
+
+def extract_with_7z(
+    archive: Path,
+    dest: Path,
+    password: str,
+    dlg: ProgressDialog,
+    base_label: str,
+) -> tuple[int, str, bool]:
+    dest.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        "7z",
+        "x",
+        "-y",
+        "-bsp1",
+        f"-p{password}",
+        f"-o{dest}",
+        "--",
+        str(archive),
+    ]
+    proc = subprocess.Popen(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    assert proc.stdout is not None
+
+    pct_re = re.compile(r"(\d{1,3})%")
+    last_pct = -1
+    last_cancel_check = 0.0
+    buf = ""
+    output_lines: list[str] = []
+    cancelled = False
+
+    fd = proc.stdout.fileno()
+    while True:
+        now = time.monotonic()
+        if now - last_cancel_check >= 0.3:
+            last_cancel_check = now
+            if dlg.was_cancelled():
+                cancelled = True
+                try:
+                    proc.terminate()
+                except Exception:
+                    pass
+                break
+
+        ready, _, _ = select.select([fd], [], [], 0.25)
+        if ready:
+            chunk = os.read(fd, 4096)
+            if not chunk:
+                break
+            text = chunk.decode("utf-8", errors="replace")
+            buf += text
+            matches = pct_re.findall(buf)
+            if matches:
+                pct = int(matches[-1])
+                if pct != last_pct:
+                    last_pct = pct
+                    dlg.set_value(pct)
+                    dlg.set_label(f"{base_label} ({pct}%)")
+                buf = buf[-32:]
+            elif len(buf) > 128:
+                buf = buf[-32:]
+
+            # Keep non-progress log text for error reporting
+            stripped = re.sub(r"\x08+", "", text)
+            for line in stripped.splitlines():
+                s = line.strip()
+                if s and not re.fullmatch(r"\d{1,3}%", s):
+                    output_lines.append(s)
+        elif proc.poll() is not None:
+            break
+
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+
+    if cancelled:
+        return (1, "Cancelled by user.", True)
+
+    return (proc.returncode, "\n".join(output_lines[-80:]), False)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 3 or argv[1] not in ("here", "trash", "to"):
+        print("Usage: extract-7z <here|trash|to> <archive> [archive ...]", file=sys.stderr)
+        return 2
+
+    mode = argv[1]
+    archives = [Path(p).resolve() for p in argv[2:]]
+
+    target_dir: Path | None = None
+    if mode == "to":
+        start_dir = str(archives[0].parent)
+        res = subprocess.run(
+            [
+                "kdialog",
+                "--title",
+                "Extract to...",
+                "--icon",
+                "archive-extract",
+                "--getexistingdirectory",
+                start_dir,
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+        if res.returncode != 0 or not res.stdout.strip():
+            return 0
+        target_dir = Path(res.stdout.strip())
+
+    dlg = ProgressDialog("Extracting (7z)", f"Preparing {archives[0].name}...")
+    extracted_names: list[str] = []
+
+    try:
+        for idx, archive in enumerate(archives, start=1):
+            if not archive.exists():
+                dlg.close()
+                show_error(f"Archive not found:\n{archive}", "")
+                return 1
+
+            prefix = f"[{idx}/{len(archives)}] " if len(archives) > 1 else ""
+            base_label = f"{prefix}Extracting {archive.name}..."
+            dlg.set_label(base_label)
+            dlg.set_value(0)
+
+            password = ""
+            top_count, needs_pw = inspect_top_level_count(archive)
+            if needs_pw:
+                pw = ask_password(archive.name)
+                if pw is None:
+                    return 0
+                password = pw
+                top_count, _ = inspect_top_level_count(archive, password=password)
+
+            if target_dir is not None:
+                dest = target_dir
+            else:
+                dest = pick_destination(
+                    archive,
+                    archive.parent,
+                    auto_subfolder=True,
+                    top_count=top_count,
+                )
+
+            if is_compound_tar(archive):
+                rc, log, cancelled = extract_compound_tar(archive, dest, dlg, base_label)
+            else:
+                rc, log, cancelled = extract_with_7z(archive, dest, password, dlg, base_label)
+                if not cancelled and rc != 0 and (
+                    "Wrong password" in log or "Can not open encrypted archive" in log
+                ):
+                    pw = ask_password(archive.name)
+                    if pw is None:
+                        return 0
+                    rc, log, cancelled = extract_with_7z(archive, dest, pw, dlg, base_label)
+
+            if cancelled:
+                return 0
+
+            if rc != 0:
+                dlg.close()
+                show_error(f"Failed to extract '{archive.name}'.", log)
+                return rc
+
+            dlg.set_value(100)
+            extracted_names.append(archive.name)
+
+            if mode == "trash":
+                dlg.set_label(f"Moving {archive.name} to Trash...")
+                trash_files(find_volume_files(archive))
+    finally:
+        dlg.close()
+
+    if extracted_names:
+        summary = (
+            extracted_names[0]
+            if len(extracted_names) == 1
+            else f"{len(extracted_names)} archives extracted"
+        )
+        notify("Extraction complete", summary)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
