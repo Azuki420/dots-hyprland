@@ -1,0 +1,17 @@
+[Show]
+OpenAsRootKDE5=false
+compressfileitemaction=true
+extractfileitemaction=false
+extractHere=true
+extractAndTrash=false
+extractTo=true
+forgetfileitemaction=true
+hidefileitemaction=false
+installFont=true
+kactivitymanagerd_fileitem_linking_plugin=true
+movetonewfolderitemaction=true
+sendWithLocalSend=true
+setfoldericonitemaction=false
+sharefileitemaction=false
+tagsfileitemaction=false
+wallpaperfileitemaction=true
