@@ -50,7 +50,7 @@ hl.window_rule({match = {class = "org.freedesktop.impl.portal.desktop.kde" }, si
 hl.window_rule({match = {class = "^(Zotero)$" },                             float = true})
 hl.window_rule({match = {class = "^(Zotero)$" },                             size = {"(monitor_w*0.45)", "(monitor_h*0.45)"} })
 hl.window_rule({match = {class = "^(org\\.kde\\.kdialog_progress_helper)$" }, float = true})
-hl.window_rule({match = {class = "^(org\\.kde\\.kdialog_progress_helper)$" }, size = {480, 150} })
+hl.window_rule({match = {class = "^(org\\.kde\\.kdialog_progress_helper)$" }, size = {"(monitor_w*0.25)", "(monitor_h*0.15)"} })
 hl.window_rule({match = {class = "^(org\\.kde\\.kdialog_progress_helper)$" }, center = true})
 hl.window_rule({match = {class = "^(org\\.kde\\.kdialog)$" },                 float = true})
 hl.window_rule({match = {class = "^(org\\.kde\\.kdialog)$" },                 center = true})
