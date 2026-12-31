@@ -10,7 +10,36 @@ Scope {
     id: root
 
     function dismiss() {
+        openDelayTimer.stop()
         GlobalStates.regionSelectorOpen = false
+        GlobalStates.screenshotInProgress = false
+    }
+
+    function openRegionSelector() {
+        const needDelay = ((Config.options?.winterMode.enable ?? false) && (Config.options?.winterMode.hideOnScreenshot ?? true))
+            || ((Config.options?.rainMode.enable ?? false) && (Config.options?.rainMode.hideOnScreenshot ?? true));
+        if (needDelay) {
+            GlobalStates.screenshotInProgress = true;
+            openDelayTimer.restart();
+        } else {
+            GlobalStates.regionSelectorOpen = true;
+        }
+    }
+
+    Timer {
+        id: openDelayTimer
+        interval: 60
+        repeat: false
+        onTriggered: GlobalStates.regionSelectorOpen = true
+    }
+
+    Connections {
+        target: GlobalStates
+        function onRegionSelectorOpenChanged() {
+            if (!GlobalStates.regionSelectorOpen) {
+                GlobalStates.screenshotInProgress = false;
+            }
+        }
     }
 
     property var action: RegionSelection.SnipAction.Copy
@@ -35,7 +64,7 @@ Scope {
     function screenshot() {
         root.action = RegionSelection.SnipAction.Copy
         root.selectionMode = RegionSelection.SelectionMode.RectCorners
-        GlobalStates.regionSelectorOpen = true
+        root.openRegionSelector()
     }
 
     function search() {
@@ -45,13 +74,13 @@ Scope {
         } else {
             root.selectionMode = RegionSelection.SelectionMode.RectCorners
         }
-        GlobalStates.regionSelectorOpen = true
+        root.openRegionSelector()
     }
 
     function ocr() {
         root.action = RegionSelection.SnipAction.CharRecognition
         root.selectionMode = RegionSelection.SelectionMode.RectCorners
-        GlobalStates.regionSelectorOpen = true
+        root.openRegionSelector()
     }
 
     function record() {

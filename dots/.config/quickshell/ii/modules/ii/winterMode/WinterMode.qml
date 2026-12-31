@@ -1,3 +1,4 @@
+import qs
 import qs.modules.common
 import QtQuick
 import Quickshell
@@ -19,7 +20,10 @@ Scope {
             readonly property var workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor?.name)
             readonly property bool isFullscreen: workspacesForMonitor.some(workspace => workspace.active && workspace.toplevels.values.some(w => w.wayland?.fullscreen))
 
-            visible: (Config.options?.winterMode.enable ?? false) && !((Config.options?.winterMode.hideOnFullscreen ?? true) && isFullscreen)
+            readonly property bool hideForScreenshot: (Config.options?.winterMode.hideOnScreenshot ?? true) && (GlobalStates.screenshotInProgress || GlobalStates.regionSelectorOpen)
+
+            visible: (Config.options?.winterMode.enable ?? false)
+                && !((Config.options?.winterMode.hideOnFullscreen ?? true) && isFullscreen)
             anchors {
                 top: true
                 bottom: true
@@ -37,6 +41,7 @@ Scope {
             Canvas {
                 id: snowCanvas
                 anchors.fill: parent
+                visible: !snowWindow.hideForScreenshot
 
                 readonly property int targetCount: Config.options?.winterMode.count ?? 120
                 readonly property real fallSpeed: Config.options?.winterMode.speed ?? 1.0

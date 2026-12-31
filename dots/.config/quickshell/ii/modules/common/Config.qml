@@ -659,6 +659,7 @@ Singleton {
                 property bool enable: false
                 property bool aboveWindows: true
                 property bool hideOnFullscreen: true
+                property bool hideOnScreenshot: true
                 property int count: 120
                 property real speed: 1.0
                 property real size: 1.0
@@ -671,6 +672,7 @@ Singleton {
                 property bool thunderstorm: false
                 property bool aboveWindows: true
                 property bool hideOnFullscreen: true
+                property bool hideOnScreenshot: true
                 property int count: 160
                 property real speed: 1.0
                 property real size: 1.0

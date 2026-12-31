@@ -1,3 +1,4 @@
+import qs
 import qs.modules.common
 import QtQuick
 import Quickshell
@@ -19,7 +20,10 @@ Scope {
             readonly property var workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor?.name)
             readonly property bool isFullscreen: workspacesForMonitor.some(workspace => workspace.active && workspace.toplevels.values.some(w => w.wayland?.fullscreen))
 
-            visible: (Config.options?.rainMode.enable ?? false) && !((Config.options?.rainMode.hideOnFullscreen ?? true) && isFullscreen)
+            readonly property bool hideForScreenshot: (Config.options?.rainMode.hideOnScreenshot ?? true) && (GlobalStates.screenshotInProgress || GlobalStates.regionSelectorOpen)
+
+            visible: (Config.options?.rainMode.enable ?? false)
+                && !((Config.options?.rainMode.hideOnFullscreen ?? true) && isFullscreen)
             anchors {
                 top: true
                 bottom: true
@@ -37,6 +41,7 @@ Scope {
             Canvas {
                 id: rainCanvas
                 anchors.fill: parent
+                visible: !rainWindow.hideForScreenshot
 
                 readonly property int targetCount: Config.options?.rainMode.count ?? 160
                 readonly property real fallSpeed: Config.options?.rainMode.speed ?? 1.0

@@ -1044,6 +1044,7 @@ ContentPage {
             onClicked: {
                 Config.options.winterMode.aboveWindows = true;
                 Config.options.winterMode.hideOnFullscreen = true;
+                Config.options.winterMode.hideOnScreenshot = true;
                 Config.options.winterMode.count = 120;
                 Config.options.winterMode.speed = 1.0;
                 Config.options.winterMode.size = 1.0;
@@ -1099,6 +1100,15 @@ ContentPage {
             checked: Config.options.winterMode.hideOnFullscreen
             onCheckedChanged: {
                 Config.options.winterMode.hideOnFullscreen = checked;
+            }
+        }
+
+        ConfigSwitch {
+            buttonIcon: "screenshot_monitor"
+            text: Translation.tr("Hide on screenshots")
+            checked: Config.options.winterMode.hideOnScreenshot
+            onCheckedChanged: {
+                Config.options.winterMode.hideOnScreenshot = checked;
             }
         }
 
@@ -1186,6 +1196,7 @@ ContentPage {
                 Config.options.rainMode.thunderstorm = false;
                 Config.options.rainMode.aboveWindows = true;
                 Config.options.rainMode.hideOnFullscreen = true;
+                Config.options.rainMode.hideOnScreenshot = true;
                 Config.options.rainMode.count = 160;
                 Config.options.rainMode.speed = 1.0;
                 Config.options.rainMode.size = 1.0;
@@ -1245,6 +1256,15 @@ ContentPage {
             checked: Config.options.rainMode.hideOnFullscreen
             onCheckedChanged: {
                 Config.options.rainMode.hideOnFullscreen = checked;
+            }
+        }
+
+        ConfigSwitch {
+            buttonIcon: "screenshot_monitor"
+            text: Translation.tr("Hide on screenshots")
+            checked: Config.options.rainMode.hideOnScreenshot
+            onCheckedChanged: {
+                Config.options.rainMode.hideOnScreenshot = checked;
             }
         }
 
